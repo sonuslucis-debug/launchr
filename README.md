@@ -82,8 +82,11 @@ each with its own icon, name and accent colour.
 
 ### Run the published EXE
 
-1. Get `dist\LaunchR.exe` (build it with `scripts\publish.ps1` or download the CI artifact — see
-   [Build from source](#build-from-source)). It is a single self-contained file (~59 MB).
+1. Download **`LaunchR.exe`** from the [latest GitHub release](https://github.com/sonuslucis-debug/launchr/releases/latest)
+   — or the versioned `LaunchR-v…-win-x64.zip` bundle, which also contains the README, licence,
+   changelog, third-party notices and the Montserrat OFL licence. It is a single self-contained
+   file (~59 MB). You can also build it yourself with `scripts\publish.ps1` — see
+   [Build from source](#build-from-source).
 2. Double-click **LaunchR.exe**. That's it — no installation or .NET runtime needed.
    - **First run:** creates a default collection called *My Apps* and opens the Manager window so
      you can add apps.
@@ -414,12 +417,14 @@ style/                     Original house style CSS, fonts, logo and "Yeah!" art
 - A collection rename does not update the Windows taskbar tooltip until LaunchR restarts (the
   popup header and Manager update immediately).
 - Web links share the default browser's icon (no favicon downloading — LaunchR is offline).
-- Unsigned test builds may trigger SmartScreen/publisher prompts on other machines.
-- No "Start with Windows" option yet (intentionally, per the brief).
+- The published EXE is unsigned, so Windows SmartScreen may ask for confirmation the first time
+  it is run on another machine.
 
 ## Licence and credits
 
 - **Licence:** [MIT](LICENSE) © 2026 Sonus Lucis.
+- **Project documents:** [CHANGELOG.md](CHANGELOG.md) ·
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) · [MIT licence](LICENSE).
 - **Design and app direction:** Sonus Lucis (logo, rocket vector artwork `style/Launchr_icon.svg`
   and `launchr_logo.png`, "Yeah!" artwork, house style).
 - **Code and programming:** Built with DeepSeek V4.1 Flash 1214 via Opencode.
