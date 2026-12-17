@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LaunchR.Core/LaunchR.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/LaunchR.App/">
+    <Project Path="src/LaunchR.App/LaunchR.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LaunchR.Core.Tests/LaunchR.Core.Tests.csproj" />
+    <Project Path="tests/LaunchR.UiTests/LaunchR.UiTests.csproj" />
+  </Folder>
+</Solution>

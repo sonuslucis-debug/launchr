@@ -1,0 +1,73 @@
+<Window x:Class="LaunchR.Windows.CollectionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:LaunchR.Controls"
+        Title="LaunchR" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="True" ShowActivated="False"
+        WindowStartupLocation="Manual" Background="{DynamicResource SurfaceBrush}" Width="320" Height="150"
+        FontFamily="{StaticResource MontserratFont}" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        SourceInitialized="OnSourceInitialized" StateChanged="OnStateChanged" Deactivated="OnDeactivated"
+        Closing="OnClosing" Closed="OnClosed" PreviewKeyDown="OnPreviewKeyDown"
+        AutomationProperties.AutomationId="CollectionWindow">
+    <Border x:Name="RootBorder" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1" AutomationProperties.AutomationId="PopupRoot">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="38" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Navy header band with the wordmark, collection name and Edit button -->
+            <Border Grid.Row="0" Background="{DynamicResource HeaderBrush}" BorderBrush="{DynamicResource HeaderBorderBrush}"
+                    BorderThickness="0,0,0,1" Padding="10,0,8,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <controls:Wordmark FontSize="14" FontWeight="Bold" Foreground="{DynamicResource WhiteBrush}"
+                                       VerticalAlignment="Center" />
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="9,1,6,0">
+                        <Rectangle Width="1" Height="13" Fill="{DynamicResource HeaderLineBrush}" Margin="0,0,8,0" />
+                        <TextBlock x:Name="TitleText" Style="{StaticResource StripTitle}" TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" AutomationProperties.AutomationId="PopupTitle" />
+                    </StackPanel>
+
+                    <Button Grid.Column="2" x:Name="BtnEdit" Style="{StaticResource BtnHeader}" Content="Edit"
+                            Height="24" Padding="9,0" Click="OnEditClick" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="BtnPopupEdit"
+                            ToolTip="Open the LaunchR manager for this collection" />
+                </Grid>
+            </Border>
+
+            <!-- App tile grid / empty state -->
+            <ScrollViewer x:Name="AppsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Focusable="False" Background="Transparent">
+                <Grid Margin="6">
+                    <WrapPanel x:Name="AppsPanel" Orientation="Horizontal" HorizontalAlignment="Left"
+                               AutomationProperties.AutomationId="PopupApps" />
+
+                    <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" Margin="14,16">
+                        <TextBlock Text="NO APPS YET" FontSize="10.5" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="Select Edit to add apps to this collection." Style="{StaticResource HintText}"
+                                   HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- Inline launch error -->
+            <Border x:Name="ErrorStrip" Grid.Row="2" Background="{DynamicResource DangerBgBrush}"
+                    BorderBrush="{DynamicResource DangerBorderBrush}" BorderThickness="0,1,0,0" Padding="10,6"
+                    Visibility="Collapsed" MinHeight="36">
+                <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}" FontSize="10.5"
+                           TextWrapping="Wrap" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="PopupError" />
+            </Border>
+        </Grid>
+    </Border>
+</Window>

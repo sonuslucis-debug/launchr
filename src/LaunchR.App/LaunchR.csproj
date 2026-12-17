@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+
+    <AssemblyName>LaunchR</AssemblyName>
+    <RootNamespace>LaunchR</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <Version>1.0.0</Version>
+    <Product>LaunchR</Product>
+    <AssemblyTitle>LaunchR</AssemblyTitle>
+    <Description>LaunchR — collections of apps under one taskbar icon.</Description>
+    <Company>Sonus Lucis</Company>
+    <Copyright>Copyright (c) 2026 Sonus Lucis</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LaunchR.Core\LaunchR.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Fonts\*.otf" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\launchr_logo.png" />
+    <Resource Include="Assets\yeah_icon.png" />
+  </ItemGroup>
+
+</Project>

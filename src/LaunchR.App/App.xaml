@@ -1,0 +1,18 @@
+﻿<Application x:Class="LaunchR.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Dark.xaml" />
+                <ResourceDictionary Source="Themes/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Defaults for the popup tile accent; each collection window overrides these. -->
+            <SolidColorBrush x:Key="TileAccentBrush" Color="#4A9AD4" />
+            <SolidColorBrush x:Key="TileLineBrush" Color="#8C4A9AD4" />
+            <SolidColorBrush x:Key="TileSoftBrush" Color="#244A9AD4" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

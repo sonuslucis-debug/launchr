@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore packages
+        run: dotnet restore LaunchR.slnx
+
+      - name: Build solution (Release)
+        run: dotnet build LaunchR.slnx -c Release --no-restore --nologo
+
+      - name: Run unit tests
+        run: dotnet test tests/LaunchR.Core.Tests/LaunchR.Core.Tests.csproj -c Release --no-build --nologo --logger "trx;LogFileName=unit-tests.trx" --results-directory TestResults
+
+      # The FlaUI UI tests drive real taskbar buttons and the desktop, so they run locally
+      # (see README) rather than on hosted runners.
+
+      - name: Publish self-contained single-file EXE
+        run: >
+          dotnet publish src/LaunchR.App/LaunchR.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None -p:DebugSymbols=false
+          -o dist --nologo
+
+      - name: Upload LaunchR.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: LaunchR-win-x64
+          path: dist/LaunchR.exe
+          if-no-files-found: error
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: TestResults/unit-tests.trx
+          if-no-files-found: ignore
