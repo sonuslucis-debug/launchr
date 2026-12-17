@@ -46,6 +46,7 @@ public partial class ManagerWindow : Window
         _controller = controller;
         _controller.Theme.ThemeChanged += OnThemeChanged;
         HeaderLogo.Source = ImageLoader.DefaultRocket(64);
+        AboutLogo.Source = ImageLoader.DefaultRocket(64);
         UpdateFooter();
         RefreshAll(selectCollectionId: null, selectAppId: null);
 
@@ -146,6 +147,19 @@ public partial class ManagerWindow : Window
     {
         CloseDialog();
         _controller.Exit();
+    }
+
+    private void OnAbout(object sender, RoutedEventArgs e)
+    {
+        if (_dialogOpen)
+            return;
+        AboutVersionText.Text = $"Version {_controller.Version}";
+        ShowDialog(AboutDialog);
+    }
+
+    private void OnAboutClose(object sender, RoutedEventArgs e)
+    {
+        CloseDialog();
     }
 
     // ------------------------------------------------------------------
@@ -716,6 +730,7 @@ public partial class ManagerWindow : Window
         DialogLayer.Visibility = Visibility.Visible;
         ConfirmDialog.Visibility = Visibility.Collapsed;
         EditDialog.Visibility = Visibility.Collapsed;
+        AboutDialog.Visibility = Visibility.Collapsed;
         IconPickerDialog.Visibility = Visibility.Visible;
 
         Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => PopulateIconPicker(filePath, shown)));
@@ -1127,6 +1142,7 @@ public partial class ManagerWindow : Window
         DialogLayer.Visibility = Visibility.Visible;
         ConfirmDialog.Visibility = dialog == ConfirmDialog ? Visibility.Visible : Visibility.Collapsed;
         EditDialog.Visibility = dialog == EditDialog ? Visibility.Visible : Visibility.Collapsed;
+        AboutDialog.Visibility = dialog == AboutDialog ? Visibility.Visible : Visibility.Collapsed;
         IconPickerDialog.Visibility = Visibility.Collapsed;
 
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
@@ -1142,6 +1158,11 @@ public partial class ManagerWindow : Window
                 TxtEditName.SelectAll();
                 Keyboard.Focus(TxtEditName);
             }
+            else if (dialog == AboutDialog)
+            {
+                BtnAboutClose.Focus();
+                Keyboard.Focus(BtnAboutClose);
+            }
         }));
     }
 
@@ -1151,6 +1172,7 @@ public partial class ManagerWindow : Window
         DialogLayer.Visibility = Visibility.Collapsed;
         ConfirmDialog.Visibility = Visibility.Collapsed;
         EditDialog.Visibility = Visibility.Collapsed;
+        AboutDialog.Visibility = Visibility.Collapsed;
         IconPickerDialog.Visibility = Visibility.Collapsed;
         EditError.Visibility = Visibility.Collapsed;
 
@@ -1200,6 +1222,16 @@ public partial class ManagerWindow : Window
             {
                 e.Handled = true;
                 OnIconPickerUse(sender, e);
+            }
+            return;
+        }
+
+        if (AboutDialog.Visibility == Visibility.Visible)
+        {
+            if (e.Key is Key.Escape or Key.Enter)
+            {
+                e.Handled = true;
+                CloseDialog();
             }
         }
     }

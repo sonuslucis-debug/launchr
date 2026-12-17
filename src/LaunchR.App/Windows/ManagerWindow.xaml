@@ -44,6 +44,10 @@
                     <Button x:Name="BtnNewCollectionHeader" Style="{StaticResource BtnHeader}"
                             Content="New Collection" Click="OnNewCollection" Margin="0,0,6,0"
                             AutomationProperties.AutomationId="BtnNewCollectionHeader" />
+                    <Button x:Name="BtnAbout" Style="{StaticResource BtnHeader}" Content="About"
+                            Click="OnAbout" Margin="0,0,6,0"
+                            AutomationProperties.AutomationId="BtnAbout"
+                            ToolTip="About LaunchR, credits and licence" />
                     <Button x:Name="BtnExit" Style="{StaticResource BtnHeader}" Content="Exit LaunchR"
                             Click="OnExit" AutomationProperties.AutomationId="BtnExit"
                             ToolTip="Quit LaunchR and remove its taskbar buttons" />
@@ -475,6 +479,102 @@
                                     AutomationProperties.AutomationId="BtnIconPickerCancel" />
                             <Button x:Name="BtnIconPickerUse" Style="{StaticResource BtnPrimary}" Content="Use Icon"
                                     Click="OnIconPickerUse" AutomationProperties.AutomationId="BtnIconPickerUse" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- About / credits dialog -->
+            <Border x:Name="AboutDialog" Width="520" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="4" Visibility="Collapsed"
+                    AutomationProperties.AutomationId="AboutDialog">
+                <StackPanel>
+                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1" Padding="14,10">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Image x:Name="AboutLogo" Width="30" Height="30" Margin="0,0,9,0"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                <controls:Wordmark FontSize="19" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock x:Name="AboutVersionText" Style="{StaticResource MetaText}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       AutomationProperties.AutomationId="AboutVersionText" Text="Version" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Margin="16,14,16,14">
+                        <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                                   Text="Collections of apps under one taskbar icon — for Windows 11." />
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,5,0,0"
+                                   Text="LaunchR keeps curated groups of apps under their own taskbar buttons. Each collection opens a compact popup of launchable apps and stays entirely on this PC." />
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,12" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="DESIGN &amp; DIRECTION"
+                                       Style="{StaticResource FieldLabel}" Margin="0,1,10,9" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Sonus Lucis"
+                                       Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,9"
+                                       AutomationProperties.AutomationId="AboutDesignCredit" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="PROGRAMMING"
+                                       Style="{StaticResource FieldLabel}" Margin="0,1,10,9" />
+                            <TextBlock Grid.Row="1" Grid.Column="1"
+                                       Text="Built with DeepSeek V4.1 Flash 1214 via Opencode"
+                                       Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,9"
+                                       AutomationProperties.AutomationId="AboutCodeCredit" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="ARTWORK"
+                                       Style="{StaticResource FieldLabel}" Margin="0,1,10,9" />
+                            <TextBlock Grid.Row="2" Grid.Column="1"
+                                       Text="Sonus Lucis — LaunchR rocket, “Yeah!” graphic and house style"
+                                       Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,9"
+                                       AutomationProperties.AutomationId="AboutArtCredit" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="LICENCE"
+                                       Style="{StaticResource FieldLabel}" Margin="0,1,10,9" />
+                            <TextBlock Grid.Row="3" Grid.Column="1"
+                                       Text="MIT Licence · © 2026 Sonus Lucis"
+                                       Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,9"
+                                       AutomationProperties.AutomationId="AboutLicenceText" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="TYPEFACE"
+                                       Style="{StaticResource FieldLabel}" Margin="0,1,10,9" />
+                            <TextBlock Grid.Row="4" Grid.Column="1"
+                                       Text="Montserrat by Julieta Ulanovsky and contributors · SIL Open Font License 1.1"
+                                       Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,9"
+                                       AutomationProperties.AutomationId="AboutTypefaceText" />
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="SOURCE"
+                                       Style="{StaticResource FieldLabel}" Margin="0,1,10,0" />
+                            <TextBlock Grid.Row="5" Grid.Column="1"
+                                       Text="github.com/sonuslucis-debug/launchr"
+                                       Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="AboutSourceText" />
+                        </Grid>
+                    </StackPanel>
+
+                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,1,0,0" Padding="10,8">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="BtnAboutClose" Style="{StaticResource BtnPrimary}" Content="Close"
+                                    Click="OnAboutClose" AutomationProperties.AutomationId="BtnAboutClose" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

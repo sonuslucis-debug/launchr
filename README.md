@@ -147,7 +147,7 @@ starting `LaunchR.exe` again while it is already running.
 | **Collection** (top right) | **Name** renames the collection. **Choose Icon…** picks an image (PNG, ICO, JPG, BMP) or browses any file with icons (DLL, EXE, CPL, OCX, ICL, SCR, …) and opens an icon picker when there are several; **Use Rocket** returns to the default rocket. **Accent colour** recolours the popup's hover/focus highlights (`Default` follows the OS theme). **Icon colour (rocket)** tints the default rocket icon (`Default` is the designed periwinkle `#C7D4EF`); it is disabled while a custom/imported icon is in use. |
 | **Apps** (bottom right) | **Add Apps…** opens a multi-select file picker; you can also drag files, `.lnk` shortcuts, folders or web links onto the Manager window. Select an app row to rename it right away in the inline **Display name** box (`Enter` or click away to save; `Esc` reverts; blank restores the derived default). **Edit…** opens a fuller dialog for display name, target with **Browse…**, and optional arguments. **Remove** deletes the app; **Up / Down** reorder it. Duplicate targets are ignored, and newly added apps are selected so you can name them immediately. |
 | **Settings** (left, bottom) | Toggle **Show 'Yeah!' on launch** and **Start LaunchR when Windows starts** (off by default). The startup toggle adds/removes LaunchR's entry in the current user's Windows Run key; when on, sign-in launches it quietly with taskbar buttons only. The footer shows **Starts with Windows** or **Starts on demand**. |
-| **Header** | **New Collection** shortcut and **Exit LaunchR**. Closing the Manager window (X) only hides it; LaunchR keeps running. |
+| **Header** | **New Collection** shortcut, **About** (version, credits, licence, typeface and source URL; close with **Close** or `Esc`) and **Exit LaunchR**. Closing the Manager window (X) only hides it; LaunchR keeps running. |
 
 Supported app targets include `.exe`, `.lnk`, `.bat`, `.cmd`, `.com`, `.msc`, documents, folders
 and URLs (`http`, `https`, `mailto`, `ms-settings`, `shell`, …). Targets are launched through the
@@ -173,6 +173,16 @@ Windows shell, with the optional arguments appended.
    changes.
 6. Choosing another icon later replaces the previous one immediately — Manager previews, the
    collection list and the taskbar button all refresh in place without restarting LaunchR.
+
+### About dialog and credits
+
+The **About** button in the Manager header shows the app version and credits: design and app
+direction by **Sonus Lucis**, programming **Built with DeepSeek V4.1 Flash 1214 via Opencode**,
+the LaunchR rocket/"Yeah!" artwork and house style by Sonus Lucis, the MIT licence, the bundled
+Montserrat typeface (SIL OFL 1.1), and the repository URL. The dialog closes with **Close**, `Esc`,
+or `Enter` on the focused Close button.
+
+![LaunchR About dialog — light theme](docs/screenshots/about-light.png)
 
 ### Updating, backup and recovery
 
@@ -237,7 +247,7 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
   accents, rocket colour resolution, icon import rules (including extracted PNG data), reorder
   helpers, and the Windows startup manager (Run value quoting/updates/removal, custom value names
   and command parsing, against an isolated test registry key).
-- **UI tests (29, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
+- **UI tests (30, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
   `--data-dir` each time. They cover first-run setup, per-collection taskbar buttons, popup
   anchoring and keyboard navigation, tile launch + marker file + "Yeah!" overlay timing (on and
   off), missing-target inline errors, rename/delete flows, add/edit/reorder/remove apps including
@@ -248,7 +258,8 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
   choosing a **second** library icon in the same session and verifying the preview actually
   decodes the new PNG, extracting an icon from a different file (`LaunchR.exe`), cancelling the
   picker, accent and setting persistence, single-instance hand-off, Manager close-hides
-  behaviour, Exit cleanup, opt-in startup: default-off leaves the real Run key untouched,
+  behaviour, the About dialog's version and credits and closing it with `Esc` or **Close**, Exit
+  cleanup, opt-in startup: default-off leaves the real Run key untouched,
   toggling on writes the quoted `"LaunchR.exe" --silent` value and saves the setting, toggling
   off removes it, a stale startup path is refreshed on launch, and `--silent` creates taskbar
   buttons without showing a popup or the Manager. Startup UI tests use a throw-away HKCU test key
@@ -279,7 +290,7 @@ src/
 tests/
   LaunchR.Core.Tests/      xUnit unit tests
   LaunchR.UiTests/         FlaUI UI end-to-end tests
-docs/screenshots/          README images
+docs/screenshots/          README images (manager, popup, About dialog; light and dark)
 scripts/publish.ps1        Single-file publish helper
 style/                     Original house style CSS, fonts, logo and "Yeah!" artwork from Sonus Lucis
 ```

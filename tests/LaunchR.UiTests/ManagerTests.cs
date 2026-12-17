@@ -486,4 +486,53 @@ public class ManagerTests
         var iconsDir = Path.Combine(app.DataDir, "icons");
         Assert.True(!Directory.Exists(iconsDir) || Directory.GetFiles(iconsDir).Length == 0);
     }
+
+    [Fact]
+    public void AboutDialog_ShowsVersionCreditsAndLicence_AndClosesWithEscOrButton()
+    {
+        using var app = StartManager(TestData.ConfigWithCollections("Internet"));
+        var manager = app.Manager();
+
+        app.FindChild(manager, "BtnAbout").AsButton().Invoke();
+        app.FindChild(manager, "BtnAboutClose");
+
+        var productVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(TestApp.AppExe).ProductVersion;
+        Assert.Equal($"Version {productVersion}", app.FindChild(manager, "AboutVersionText").Name);
+        Assert.Equal("Sonus Lucis", app.FindChild(manager, "AboutDesignCredit").Name);
+        Assert.Equal("Built with DeepSeek V4.1 Flash 1214 via Opencode", app.FindChild(manager, "AboutCodeCredit").Name);
+        Assert.Contains("Sonus Lucis", app.FindChild(manager, "AboutArtCredit").Name);
+        Assert.Contains("MIT", app.FindChild(manager, "AboutLicenceText").Name);
+        Assert.Contains("2026", app.FindChild(manager, "AboutLicenceText").Name);
+        Assert.Contains("Montserrat", app.FindChild(manager, "AboutTypefaceText").Name);
+        Assert.Contains("github.com/sonuslucis-debug/launchr", app.FindChild(manager, "AboutSourceText").Name);
+
+        // Esc closes it.
+        Keyboard.Press(VirtualKeyShort.ESCAPE);
+        TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnAboutClose") is null, 3000, "About dialog to close with Esc");
+
+        // Enter also closes it.
+        app.FindChild(manager, "BtnAbout").AsButton().Invoke();
+        app.FindChild(manager, "BtnAboutClose");
+        TestApp.WaitUntil(
+            () =>
+            {
+                try
+                {
+                    return app.Automation.FocusedElement()?.Properties.AutomationId.ValueOrDefault == "BtnAboutClose";
+                }
+                catch
+                {
+                    return false;
+                }
+            },
+            3000,
+            "Close button to receive focus");
+        Keyboard.Press(VirtualKeyShort.ENTER);
+        TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnAboutClose") is null, 3000, "About dialog to close with Enter");
+
+        // Reopen and close it with the Close button.
+        app.FindChild(manager, "BtnAbout").AsButton().Invoke();
+        app.FindChild(manager, "BtnAboutClose").AsButton().Invoke();
+        TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnAboutClose") is null, 3000, "About dialog to close with the Close button");
+    }
 }
