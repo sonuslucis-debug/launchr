@@ -252,6 +252,8 @@ public sealed class AppController
         _overlays.Add(overlay);
         overlay.Closed += (_, _) => _overlays.Remove(overlay);
         overlay.Play(screenX, screenY, accent);
+        // Bubble-"pop" sound effect, played alongside the "Yeah!" animation.
+        PopSoundPlayer.Play();
     }
 
     public void Exit()

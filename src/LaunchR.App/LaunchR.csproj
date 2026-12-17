@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
 
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Product>LaunchR</Product>
     <AssemblyTitle>LaunchR</AssemblyTitle>
     <Description>LaunchR — collections of apps under one taskbar icon.</Description>
@@ -32,6 +32,7 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\launchr_logo.png" />
     <Resource Include="Assets\yeah_icon.png" />
+    <EmbeddedResource Include="Assets\pop.wav" />
   </ItemGroup>
 
 </Project>
