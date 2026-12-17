@@ -26,7 +26,7 @@ public class ConfigStoreTests
         var store = new ConfigStore(temp.Path);
         var config = new LaunchRConfig
         {
-            Settings = new LaunchRSettings { ShowYeah = false, StartWithWindows = true },
+            Settings = new LaunchRSettings { ShowYeah = false, StartWithWindows = true, Theme = "dark" },
             Collections =
             {
                 new CollectionConfig
@@ -51,6 +51,7 @@ public class ConfigStoreTests
         Assert.False(loaded.Recovered);
         Assert.False(loaded.Config.Settings.ShowYeah);
         Assert.True(loaded.Config.Settings.StartWithWindows);
+        Assert.Equal("dark", loaded.Config.Settings.Theme);
         var work = Assert.Single(loaded.Config.Collections);
         Assert.Equal("work", work.Id);
         Assert.Equal("Work", work.Name);
@@ -79,6 +80,7 @@ public class ConfigStoreTests
         Assert.True(root.TryGetProperty("settings", out var settings));
         Assert.True(settings.TryGetProperty("showYeah", out _));
         Assert.False(settings.GetProperty("startWithWindows").GetBoolean());
+        Assert.Equal("system", settings.GetProperty("theme").GetString());
         var first = collections[0];
         Assert.False(first.TryGetProperty("accentColor", out _)); // null values are omitted
         Assert.Equal("Browser", first.GetProperty("apps")[0].GetProperty("name").GetString());
@@ -161,6 +163,7 @@ public class ConfigStoreTests
         Assert.NotNull(cfg.Settings);
         Assert.True(cfg.Settings.ShowYeah);
         Assert.False(cfg.Settings.StartWithWindows); // old configs without the field default to off
+        Assert.Equal("system", cfg.Settings.Theme);  // missing/invalid theme falls back to following Windows
         Assert.Equal(3, cfg.Collections.Count);
 
         var first = cfg.Collections[0];

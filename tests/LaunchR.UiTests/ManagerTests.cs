@@ -506,6 +506,22 @@ public class ManagerTests
         Assert.Contains("Montserrat", app.FindChild(manager, "AboutTypefaceText").Name);
         Assert.Contains("github.com/sonuslucis-debug/launchr", app.FindChild(manager, "AboutSourceText").Name);
 
+        // Sonus Lucis credits and the repository URL are active links (target URLs exposed via HelpText).
+        var designLink = app.FindChild(manager, "AboutDesignLink");
+        Assert.Equal(ControlType.Hyperlink, designLink.ControlType);
+        Assert.Equal("Sonus Lucis", designLink.Name);
+        Assert.Contains("https://sonuslucis.com", designLink.Properties.HelpText.ValueOrDefault);
+
+        var artLink = app.FindChild(manager, "AboutArtLink");
+        Assert.Equal(ControlType.Hyperlink, artLink.ControlType);
+        Assert.Equal("Sonus Lucis", artLink.Name);
+        Assert.Contains("https://sonuslucis.com", artLink.Properties.HelpText.ValueOrDefault);
+
+        var sourceLink = app.FindChild(manager, "AboutSourceLink");
+        Assert.Equal(ControlType.Hyperlink, sourceLink.ControlType);
+        Assert.Equal("github.com/sonuslucis-debug/launchr", sourceLink.Name);
+        Assert.Contains("https://github.com/sonuslucis-debug/launchr", sourceLink.Properties.HelpText.ValueOrDefault);
+
         // Esc closes it.
         Keyboard.Press(VirtualKeyShort.ESCAPE);
         TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnAboutClose") is null, 3000, "About dialog to close with Esc");
@@ -534,5 +550,50 @@ public class ManagerTests
         app.FindChild(manager, "BtnAbout").AsButton().Invoke();
         app.FindChild(manager, "BtnAboutClose").AsButton().Invoke();
         TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnAboutClose") is null, 3000, "About dialog to close with the Close button");
+    }
+
+    [Fact]
+    public void ThemeButtons_ApplyDarkLightAndSystemImmediately_AndPersist()
+    {
+        using var app = StartManager(TestData.ConfigWithCollections("Internet"));
+        var manager = app.Manager();
+
+        string EffectiveTheme() => app.FindChild(manager, "ThemeNameText").Properties.ItemStatus.ValueOrDefault ?? "";
+
+        // Dark applies immediately and is saved.
+        app.FindChild(manager, "ThemeDark").AsButton().Invoke();
+        app.WaitForConfig(c => c.Settings.Theme == "dark", what: "dark theme preference saved");
+        TestApp.WaitUntil(() => EffectiveTheme() == "dark", 4000, "dark theme applied");
+        Assert.Contains("Dark", app.FindChild(manager, "ThemeNameText").Name);
+        Assert.Contains("Theme set to Dark", app.FindChild(manager, "StatusText").Name);
+
+        // Light applies immediately and is saved.
+        app.FindChild(manager, "ThemeLight").AsButton().Invoke();
+        app.WaitForConfig(c => c.Settings.Theme == "light", what: "light theme preference saved");
+        TestApp.WaitUntil(() => EffectiveTheme() == "light", 4000, "light theme applied");
+        Assert.Contains("Light", app.FindChild(manager, "ThemeNameText").Name);
+
+        // System follows the Windows app theme again.
+        app.FindChild(manager, "ThemeSystem").AsButton().Invoke();
+        app.WaitForConfig(c => c.Settings.Theme == "system", what: "system theme preference saved");
+        TestApp.WaitUntil(() => EffectiveTheme() is "light" or "dark", 4000, "system theme applied");
+        Assert.Contains("System (follows Windows)", app.FindChild(manager, "ThemeNameText").Name);
+    }
+
+    [Fact]
+    public void SavedDarkThemePreference_IsAppliedAtStartup()
+    {
+        var seed = TestData.ConfigWithCollections("Internet");
+        seed.Settings.Theme = "dark";
+
+        using var app = new TestApp(seed, new[] { "--manager" });
+        var manager = app.Manager();
+
+        var themeText = app.FindChild(manager, "ThemeNameText");
+        Assert.Contains("Theme: Dark", themeText.Name);
+        TestApp.WaitUntil(
+            () => app.FindChild(manager, "ThemeNameText").Properties.ItemStatus.ValueOrDefault == "dark",
+            4000,
+            "saved dark theme to be applied at startup");
     }
 }

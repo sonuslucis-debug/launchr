@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -8,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Navigation;
 using System.Windows.Threading;
 using LaunchR.Core;
 using LaunchR.Services;
@@ -162,6 +164,28 @@ public partial class ManagerWindow : Window
         CloseDialog();
     }
 
+    private void OnHyperlinkNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        e.Handled = true;
+        OpenExternalLink(e.Uri);
+    }
+
+    private void OpenExternalLink(Uri uri)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = uri.AbsoluteUri,
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            ShowStatus($"Could not open {uri.AbsoluteUri}: {ex.Message}", StatusKind.Error);
+        }
+    }
+
     // ------------------------------------------------------------------
     // Refreshing
     // ------------------------------------------------------------------
@@ -173,6 +197,7 @@ public partial class ManagerWindow : Window
         {
             ChkShowYeah.IsChecked = _controller.Config.Settings.ShowYeah;
             ChkStartWithWindows.IsChecked = _controller.IsAutoStartEffective;
+            UpdateThemeButtons();
 
             var themeAccent = TryBrush("AccentBrightBrush", Brushes.DodgerBlue);
             var rows = new List<CollectionRowVm>();
@@ -1106,6 +1131,67 @@ public partial class ManagerWindow : Window
         SaveChanges(_controller.Config.Settings.ShowYeah
             ? "'Yeah!' animation enabled."
             : "'Yeah!' animation disabled.");
+    }
+
+    private void UpdateThemeButtons()
+    {
+        var mode = ThemeModes.Normalize(_controller.Config.Settings.Theme);
+        var selectedBackground = TryBrush("AccentBrush", Brushes.DodgerBlue);
+        var selectedBorder = TryBrush("AccentBrightBrush", Brushes.DodgerBlue);
+        var selectedForeground = TryBrush("OnAccentBrush", Brushes.White);
+
+        void StyleButton(Button button, string value)
+        {
+            if (string.Equals(mode, value, StringComparison.OrdinalIgnoreCase))
+            {
+                button.Background = selectedBackground;
+                button.BorderBrush = selectedBorder;
+                button.Foreground = selectedForeground;
+                button.FontWeight = FontWeights.Bold;
+            }
+            else
+            {
+                button.ClearValue(Control.BackgroundProperty);
+                button.ClearValue(Control.BorderBrushProperty);
+                button.ClearValue(Control.ForegroundProperty);
+                button.FontWeight = FontWeights.SemiBold;
+            }
+        }
+
+        StyleButton(BtnThemeSystem, ThemeModes.System);
+        StyleButton(BtnThemeLight, ThemeModes.Light);
+        StyleButton(BtnThemeDark, ThemeModes.Dark);
+
+        ThemeNameText.Text = mode switch
+        {
+            ThemeModes.Light => "Theme: Light",
+            ThemeModes.Dark => "Theme: Dark",
+            _ => "Theme: System (follows Windows)",
+        };
+        // Accessibility/UI-test hook: which theme is actually in effect right now.
+        AutomationProperties.SetItemStatus(ThemeNameText, _controller.Theme.Current == AppTheme.Dark ? "dark" : "light");
+    }
+
+    private void OnThemeClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppress || sender is not Button { Tag: string mode })
+            return;
+
+        if (_controller.TrySetTheme(mode, out var error))
+        {
+            ShowStatus(mode switch
+            {
+                ThemeModes.Light => "Theme set to Light.",
+                ThemeModes.Dark => "Theme set to Dark.",
+                _ => "Theme follows Windows.",
+            }, StatusKind.Success);
+        }
+        else
+        {
+            ShowStatus(error ?? "Could not save the theme preference.", StatusKind.Error);
+        }
+
+        RefreshAll(_selectedCollection?.Id, _selectedApp?.Id);
     }
 
     private void OnStartWithWindowsChanged(object sender, RoutedEventArgs e)

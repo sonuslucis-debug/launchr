@@ -128,6 +128,28 @@ public sealed class AppController
         return true;
     }
 
+    /// <summary>
+    /// Saves the in-app theme preference ("system", "light" or "dark") and applies it immediately.
+    /// Any --theme pin for the current run is cleared when the user chooses a theme in the app.
+    /// </summary>
+    public bool TrySetTheme(string? mode, out string? error)
+    {
+        var normalized = ThemeModes.Normalize(mode);
+        var previous = Config.Settings.Theme;
+        Config.Settings.Theme = normalized;
+        if (!TrySave(out error))
+        {
+            Config.Settings.Theme = previous;
+            return false;
+        }
+
+        _theme.ForcedTheme = null;
+        _theme.PreferredTheme = ThemeService.ToAppTheme(normalized);
+        _theme.Apply(_theme.PreferredTheme ?? _theme.Detect());
+        error = null;
+        return true;
+    }
+
     private static string ExecutablePath()
     {
         var path = Environment.ProcessPath;

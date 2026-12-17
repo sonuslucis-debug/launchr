@@ -46,8 +46,11 @@ each with its own icon, name and accent colour.
   recolour the taskbar button and Manager previews. Accent colours control the popup's
   hover/focus highlights (or `Default` follows the OS theme). Custom/imported icons keep their own
   colours, so the rocket colour swatches are disabled until you return to the rocket.
-- **Follows the OS theme.** Light and dark palettes are taken from the Sonus Lucis house style
-  and switch live when the Windows app theme changes.
+- **Light, Dark or System theme — switchable in the app.** The Manager's Settings panel has a
+  **Theme** choice: **System** (follows the Windows app theme and switches live when Windows
+  changes), **Light** or **Dark**. Selecting one applies immediately across every window and is
+  saved in `collections.json` (`settings.theme`). Both palettes come from the Sonus Lucis house
+  style. (The `--theme` command-line option still pins a theme for a single run.)
 - **"Yeah!" launch flourish.** A toggleable "Yeah!" burst pops up from the launched app's tile,
   floats upward, shrinks and fades (default on). The graphic lives at
   `src/LaunchR.App/Assets/yeah_icon.png` (source: `style/yeah!_icon.png`); if the resource is ever
@@ -146,7 +149,7 @@ starting `LaunchR.exe` again while it is already running.
 | **Collections** (left) | **New** adds a collection and selects its name for typing; edit the name in the **Name** box (`Enter` or click away to save); **Delete** asks for confirmation; **Up / Down** reorder the list. |
 | **Collection** (top right) | **Name** renames the collection. **Choose Icon…** picks an image (PNG, ICO, JPG, BMP) or browses any file with icons (DLL, EXE, CPL, OCX, ICL, SCR, …) and opens an icon picker when there are several; **Use Rocket** returns to the default rocket. **Accent colour** recolours the popup's hover/focus highlights (`Default` follows the OS theme). **Icon colour (rocket)** tints the default rocket icon (`Default` is the designed periwinkle `#C7D4EF`); it is disabled while a custom/imported icon is in use. |
 | **Apps** (bottom right) | **Add Apps…** opens a multi-select file picker; you can also drag files, `.lnk` shortcuts, folders or web links onto the Manager window. Select an app row to rename it right away in the inline **Display name** box (`Enter` or click away to save; `Esc` reverts; blank restores the derived default). **Edit…** opens a fuller dialog for display name, target with **Browse…**, and optional arguments. **Remove** deletes the app; **Up / Down** reorder it. Duplicate targets are ignored, and newly added apps are selected so you can name them immediately. |
-| **Settings** (left, bottom) | Toggle **Show 'Yeah!' on launch** and **Start LaunchR when Windows starts** (off by default). The startup toggle adds/removes LaunchR's entry in the current user's Windows Run key; when on, sign-in launches it quietly with taskbar buttons only. The footer shows **Starts with Windows** or **Starts on demand**. |
+| **Settings** (left, bottom) | Toggle **Show 'Yeah!' on launch** and **Start LaunchR when Windows starts** (off by default). The startup toggle adds/removes LaunchR's entry in the current user's Windows Run key; when on, sign-in launches it quietly with taskbar buttons only. The footer shows **Starts with Windows** or **Starts on demand**. Choose **Theme: System / Light / Dark** — applies immediately and is saved; System follows the Windows app theme live. |
 | **Header** | **New Collection** shortcut, **About** (version, credits, licence, typeface and source URL; close with **Close** or `Esc`) and **Exit LaunchR**. Closing the Manager window (X) only hides it; LaunchR keeps running. |
 
 Supported app targets include `.exe`, `.lnk`, `.bat`, `.cmd`, `.com`, `.msc`, documents, folders
@@ -180,7 +183,11 @@ The **About** button in the Manager header shows the app version and credits: de
 direction by **Sonus Lucis**, programming **Built with DeepSeek V4.1 Flash 1214 via Opencode**,
 the LaunchR rocket/"Yeah!" artwork and house style by Sonus Lucis, the MIT licence, the bundled
 Montserrat typeface (SIL OFL 1.1), and the repository URL. The dialog closes with **Close**, `Esc`,
-or `Enter` on the focused Close button.
+or `Enter`.
+
+**Active links** (underlined, in the accent colour): both **Sonus Lucis** credits open
+<https://sonuslucis.com>, and the source line **github.com/sonuslucis-debug/launchr** opens
+<https://github.com/sonuslucis-debug/launchr> — each in your default browser.
 
 ![LaunchR About dialog — light theme](docs/screenshots/about-light.png)
 
@@ -202,7 +209,7 @@ or `Enter` on the focused Close button.
 | `--manager` | Start with the Manager window open instead of the first collection's popup. |
 | `--silent` | Quiet start: create the collection taskbar buttons only (no popup, no Manager). This is the argument used by the Windows startup entry. |
 | `--data-dir <folder>` | Use `<folder>` for `collections.json` and `icons\` instead of `%APPDATA%\LaunchR`. |
-| `--theme light\|dark` | Pin the theme instead of following the Windows app theme (handy for screenshots or testing). |
+| `--theme light\|dark` | Pin the theme for this run, overriding the saved Settings → Theme choice and Windows (handy for screenshots or testing). Choosing a theme in the app clears the pin. |
 
 ## Build from source
 
@@ -242,12 +249,13 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
 
 ### Testing notes
 
-- **Unit tests (69):** configuration storage (round-trip, atomic writes, backups, corrupt-file
-  recovery, normalisation including `iconColor` and `startWithWindows`), target/URL handling,
-  accents, rocket colour resolution, icon import rules (including extracted PNG data), reorder
-  helpers, and the Windows startup manager (Run value quoting/updates/removal, custom value names
-  and command parsing, against an isolated test registry key).
-- **UI tests (30, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
+- **Unit tests (77):** configuration storage (round-trip, atomic writes, backups, corrupt-file
+  recovery, normalisation including `iconColor`, `startWithWindows` and `theme`), theme mode
+  normalisation, target/URL handling, accents, rocket colour resolution, icon import rules
+  (including extracted PNG data), reorder helpers, and the Windows startup manager (Run value
+  quoting/updates/removal, custom value names and command parsing, against an isolated test
+  registry key).
+- **UI tests (32, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
   `--data-dir` each time. They cover first-run setup, per-collection taskbar buttons, popup
   anchoring and keyboard navigation, tile launch + marker file + "Yeah!" overlay timing (on and
   off), missing-target inline errors, rename/delete flows, add/edit/reorder/remove apps including
@@ -258,8 +266,11 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
   choosing a **second** library icon in the same session and verifying the preview actually
   decodes the new PNG, extracting an icon from a different file (`LaunchR.exe`), cancelling the
   picker, accent and setting persistence, single-instance hand-off, Manager close-hides
-  behaviour, the About dialog's version and credits and closing it with `Esc` or **Close**, Exit
-  cleanup, opt-in startup: default-off leaves the real Run key untouched,
+  behaviour, the About dialog's version and credits, its Sonus Lucis and GitHub hyperlinks
+  (target URLs verified without opening a browser) and closing it with `Esc`, `Enter` or
+  **Close**; theme buttons applying Dark/Light immediately, persisting the choice, returning to
+  System, and a saved Dark preference being applied at startup; Exit cleanup, opt-in startup:
+  default-off leaves the real Run key untouched,
   toggling on writes the quoted `"LaunchR.exe" --silent` value and saves the setting, toggling
   off removes it, a stale startup path is refreshed on launch, and `--silent` creates taskbar
   buttons without showing a popup or the Manager. Startup UI tests use a throw-away HKCU test key
@@ -275,8 +286,8 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
 LaunchR.slnx
 src/
   LaunchR.Core/            Models, JSON config store, icon store, target helpers, accent palette,
-                           rocket colour defaults (RocketColors), Windows startup manager
-                           (AutoStartManager)
+                           rocket colour defaults (RocketColors), theme modes (ThemeModes),
+                           Windows startup manager (AutoStartManager)
   LaunchR.App/             WPF application (AssemblyName: LaunchR -> LaunchR.exe)
     App.xaml(.cs)          Startup, single-instance handling, theme selection
     Themes/                Dark.xaml, Light.xaml (house style tokens), Styles.xaml
@@ -313,7 +324,15 @@ style/                     Original house style CSS, fonts, logo and "Yeah!" art
   Dismissing minimizes it again. `Close window` is intercepted so it only hides the popup.
 - **Theme and style.** The house-style dark and light CSS tokens are ported to XAML
   `ResourceDictionary` files; switching the dictionaries swaps every brush live. Montserrat
-  (OFL) is embedded as WPF resources. `--theme` pins a theme if desired.
+  (OFL) is embedded as WPF resources. `ThemeService` resolves the active theme as
+  `ForcedTheme (--theme) ?? PreferredTheme (Settings → Theme) ?? Windows app theme`, and the OS
+  theme-change event only applies when the preference is **System**. Choosing a theme in Manager
+  calls `AppController.TrySetTheme`, which saves `settings.theme`, clears any `--theme` pin and
+  applies the dictionary immediately.
+- **About links.** The Sonus Lucis credits and repository line are WPF `Hyperlink`s with
+  `NavigateUri`; `RequestNavigate` opens the URL through the Windows shell in the default browser
+  (`Process.Start` with `UseShellExecute`). The `TextBlock` wrappers keep the same automation ids,
+  while each link is exposed as a `Hyperlink` element with its target in `HelpText`.
 - **Placement and DPI.** `ScreenGeometry` uses Win32 monitor rectangles and per-monitor DPI
   (`GetDpiForMonitor`) to place popups and the click-through "Yeah!" overlay in physical pixels.
 - **"Yeah!" overlay.** A small transparent topmost click-through window (`WS_EX_TRANSPARENT |

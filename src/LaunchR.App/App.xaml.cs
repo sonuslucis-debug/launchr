@@ -30,19 +30,22 @@ public partial class App : Application
         }
 
         _theme = new ThemeService();
+        // --theme pins the theme for this run (handy for screenshots and tests).
         _theme.ForcedTheme = options.ThemeOverride switch
         {
             "dark" => AppTheme.Dark,
             "light" => AppTheme.Light,
             _ => null,
         };
-        _theme.Apply(_theme.ForcedTheme ?? _theme.Detect());
 
         var store = new ConfigStore(options.DataDirectory);
         var icons = new IconStore(store.IconsDirectory);
         var launcher = new ShellAppLauncher();
 
         Controller = new AppController(store, icons, launcher, options, _theme);
+        // The in-app preference (Settings → Theme) applies unless --theme pinned one for this run.
+        _theme.PreferredTheme = ThemeService.ToAppTheme(Controller.Config.Settings.Theme);
+        _theme.Apply(_theme.ForcedTheme ?? _theme.PreferredTheme ?? _theme.Detect());
         Controller.Start();
     }
 

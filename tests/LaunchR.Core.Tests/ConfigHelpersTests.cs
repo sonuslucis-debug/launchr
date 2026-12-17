@@ -20,6 +20,28 @@ public class RocketColorsTests
     }
 }
 
+public class ThemeModesTests
+{
+    [Theory]
+    [InlineData("light", "light")]
+    [InlineData("DARK", "dark")]
+    [InlineData("  dark  ", "dark")]
+    [InlineData("system", "system")]
+    [InlineData("neon", "system")]
+    [InlineData("", "system")]
+    [InlineData(null, "system")]
+    public void Normalize_AcceptsOnlySystemLightAndDark(string? input, string expected)
+    {
+        Assert.Equal(expected, ThemeModes.Normalize(input));
+    }
+
+    [Fact]
+    public void All_ListsTheThreeChoices()
+    {
+        Assert.Equal(new[] { "system", "light", "dark" }, ThemeModes.All);
+    }
+}
+
 public class ConfigHelpersTests
 {
     [Fact]

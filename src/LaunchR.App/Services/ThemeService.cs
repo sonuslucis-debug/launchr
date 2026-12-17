@@ -1,4 +1,5 @@
 using System.Windows;
+using LaunchR.Core;
 using Microsoft.Win32;
 
 namespace LaunchR.Services;
@@ -22,10 +23,21 @@ public sealed class ThemeService : IDisposable
 
     public AppTheme Current { get; private set; } = AppTheme.Dark;
 
-    /// <summary>When set (via the --theme option), the theme is pinned and no longer follows the OS.</summary>
+    /// <summary>When set (via the --theme option), the theme is pinned for this run.</summary>
     public AppTheme? ForcedTheme { get; set; }
 
+    /// <summary>Saved in-app theme preference: Light/Dark, or null to follow the OS.</summary>
+    public AppTheme? PreferredTheme { get; set; }
+
     public event Action<AppTheme>? ThemeChanged;
+
+    /// <summary>Maps settings.theme ("system"/"light"/"dark") to an app theme, or null for System.</summary>
+    public static AppTheme? ToAppTheme(string? mode) => ThemeModes.Normalize(mode) switch
+    {
+        ThemeModes.Light => AppTheme.Light,
+        ThemeModes.Dark => AppTheme.Dark,
+        _ => null,
+    };
 
     public AppTheme Detect()
     {
@@ -63,7 +75,7 @@ public sealed class ThemeService : IDisposable
     /// <summary>Re-reads the OS setting and applies it if it changed.</summary>
     public void Refresh()
     {
-        var detected = ForcedTheme ?? Detect();
+        var detected = ForcedTheme ?? PreferredTheme ?? Detect();
         if (detected != Current)
             Apply(detected);
     }

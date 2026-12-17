@@ -40,6 +40,9 @@ public sealed class LaunchRSettings
 
     /// <summary>Start LaunchR quietly when Windows starts (off by default).</summary>
     public bool StartWithWindows { get; set; } = false;
+
+    /// <summary>Theme preference: "system" (follow Windows), "light" or "dark".</summary>
+    public string Theme { get; set; } = ThemeModes.System;
 }
 
 public sealed class LaunchRConfig

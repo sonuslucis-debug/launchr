@@ -76,6 +76,7 @@ public static class ConfigHelpers
 
         config.Version = 1;
         config.Settings ??= new LaunchRSettings();
+        config.Settings.Theme = ThemeModes.Normalize(config.Settings.Theme);
         config.Collections ??= new List<CollectionConfig>();
         config.Collections.RemoveAll(c => c is null);
 
