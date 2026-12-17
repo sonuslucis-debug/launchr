@@ -52,9 +52,14 @@ each with its own icon, name and accent colour.
   floats upward, shrinks and fades (default on). The graphic lives at
   `src/LaunchR.App/Assets/yeah_icon.png` (source: `style/yeah!_icon.png`); if the resource is ever
   missing, the app falls back to styled text.
-- **Starts on demand.** LaunchR creates **no** startup entry: no Run key, no Startup folder
-  shortcut, no scheduled task. It only runs when you start it (the Settings panel notes this in
-  the app). A future "Start with Windows" option can be added later.
+- **Starts on demand — with an optional "Start LaunchR when Windows starts" toggle.** Off by
+  default: LaunchR creates **no** startup entry (no Run key, no Startup-folder shortcut, no
+  scheduled task). Flip the toggle in **Settings** to register LaunchR in the current user's
+  Windows startup (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `LaunchR` =
+  `"<path>\LaunchR.exe" --silent`); turn it off to remove the entry. When Windows starts it,
+  LaunchR opens **quietly**: collection taskbar buttons are put in place with no popup and no
+  Manager window. No administrator rights are needed, and each launch repairs the path if the EXE
+  has moved.
 - **Fully offline, single EXE.** Self-contained .NET 10 WPF application — no installer, no runtime
   prerequisite, no network access, no accounts.
 - **Your data stays local.** A single human-readable JSON file plus copied icons under
@@ -86,10 +91,25 @@ each with its own icon, name and accent colour.
 > LaunchR is not code-signed, so Windows SmartScreen may ask for confirmation the first time you
 > run a build you downloaded or copied from another machine.
 
-### No autostart (by design, for now)
+### Starting with Windows (optional, off by default)
 
-LaunchR does not register itself for startup anywhere. Quit it from **Exit LaunchR** in the
-Manager header when you are done; it will not come back until you start it again.
+- LaunchR does **not** start with Windows unless you turn on **Start LaunchR when Windows starts**
+  in the Manager's **Settings** panel. The toggle is a normal on/off choice: it takes effect
+  immediately and is remembered in `collections.json` (`settings.startWithWindows`).
+- **On:** LaunchR writes one per-user startup entry, `LaunchR` under
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, containing
+  `"<full path>\LaunchR.exe" --silent`. At sign-in Windows starts LaunchR quietly — your collection
+  taskbar buttons are ready, but no popup or Manager window appears. The footer shows **Starts
+  with Windows** while this is active.
+- **Off:** the `LaunchR` Run value is removed and the footer shows **Starts on demand**. Quit a
+  running copy from **Exit LaunchR** in the Manager header when you are done.
+- The entry points at the executable you were running when you enabled the toggle. If you move
+  `LaunchR.exe`, start it once from its new home and the startup command is updated automatically.
+- Windows' own **Task Manager → Startup apps** (and Settings → Apps → Startup) will list LaunchR
+  too, so you can inspect or disable it there. No administrator rights or scheduled tasks are
+  involved.
+- To start with Windows by hand instead, create a shortcut to
+  `LaunchR.exe --silent` in your Startup folder — the same quiet behaviour applies.
 
 ## Usage guide
 
@@ -126,7 +146,7 @@ starting `LaunchR.exe` again while it is already running.
 | **Collections** (left) | **New** adds a collection and selects its name for typing; edit the name in the **Name** box (`Enter` or click away to save); **Delete** asks for confirmation; **Up / Down** reorder the list. |
 | **Collection** (top right) | **Name** renames the collection. **Choose Icon…** picks an image (PNG, ICO, JPG, BMP) or browses any file with icons (DLL, EXE, CPL, OCX, ICL, SCR, …) and opens an icon picker when there are several; **Use Rocket** returns to the default rocket. **Accent colour** recolours the popup's hover/focus highlights (`Default` follows the OS theme). **Icon colour (rocket)** tints the default rocket icon (`Default` is the designed periwinkle `#C7D4EF`); it is disabled while a custom/imported icon is in use. |
 | **Apps** (bottom right) | **Add Apps…** opens a multi-select file picker; you can also drag files, `.lnk` shortcuts, folders or web links onto the Manager window. Select an app row to rename it right away in the inline **Display name** box (`Enter` or click away to save; `Esc` reverts; blank restores the derived default). **Edit…** opens a fuller dialog for display name, target with **Browse…**, and optional arguments. **Remove** deletes the app; **Up / Down** reorder it. Duplicate targets are ignored, and newly added apps are selected so you can name them immediately. |
-| **Settings** (left, bottom) | Toggle **Show 'Yeah!' on launch**. |
+| **Settings** (left, bottom) | Toggle **Show 'Yeah!' on launch** and **Start LaunchR when Windows starts** (off by default). The startup toggle adds/removes LaunchR's entry in the current user's Windows Run key; when on, sign-in launches it quietly with taskbar buttons only. The footer shows **Starts with Windows** or **Starts on demand**. |
 | **Header** | **New Collection** shortcut and **Exit LaunchR**. Closing the Manager window (X) only hides it; LaunchR keeps running. |
 
 Supported app targets include `.exe`, `.lnk`, `.bat`, `.cmd`, `.com`, `.msc`, documents, folders
@@ -170,6 +190,7 @@ Windows shell, with the optional arguments appended.
 | Option | Effect |
 | --- | --- |
 | `--manager` | Start with the Manager window open instead of the first collection's popup. |
+| `--silent` | Quiet start: create the collection taskbar buttons only (no popup, no Manager). This is the argument used by the Windows startup entry. |
 | `--data-dir <folder>` | Use `<folder>` for `collections.json` and `icons\` instead of `%APPDATA%\LaunchR`. |
 | `--theme light\|dark` | Pin the theme instead of following the Windows app theme (handy for screenshots or testing). |
 
@@ -211,10 +232,12 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
 
 ### Testing notes
 
-- **Unit tests (51):** configuration storage (round-trip, atomic writes, backups, corrupt-file
-  recovery, normalisation including `iconColor`), target/URL handling, accents, rocket colour
-  resolution, icon import rules (including extracted PNG data) and reorder helpers.
-- **UI tests (26, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
+- **Unit tests (69):** configuration storage (round-trip, atomic writes, backups, corrupt-file
+  recovery, normalisation including `iconColor` and `startWithWindows`), target/URL handling,
+  accents, rocket colour resolution, icon import rules (including extracted PNG data), reorder
+  helpers, and the Windows startup manager (Run value quoting/updates/removal, custom value names
+  and command parsing, against an isolated test registry key).
+- **UI tests (29, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
   `--data-dir` each time. They cover first-run setup, per-collection taskbar buttons, popup
   anchoring and keyboard navigation, tile launch + marker file + "Yeah!" overlay timing (on and
   off), missing-target inline errors, rename/delete flows, add/edit/reorder/remove apps including
@@ -225,7 +248,11 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
   choosing a **second** library icon in the same session and verifying the preview actually
   decodes the new PNG, extracting an icon from a different file (`LaunchR.exe`), cancelling the
   picker, accent and setting persistence, single-instance hand-off, Manager close-hides
-  behaviour, Exit cleanup, and that no autostart entry is created.
+  behaviour, Exit cleanup, opt-in startup: default-off leaves the real Run key untouched,
+  toggling on writes the quoted `"LaunchR.exe" --silent` value and saves the setting, toggling
+  off removes it, a stale startup path is refreshed on launch, and `--silent` creates taskbar
+  buttons without showing a popup or the Manager. Startup UI tests use a throw-away HKCU test key
+  (via the `LAUNCHR_AUTOSTART_KEY` environment override) so they never modify the real Run key.
   Because they click real taskbar buttons with the mouse, run them locally on an unlocked,
   interactive desktop where the taskbar is visible; they are intentionally not part of the CI job.
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) builds the solution in Release, runs the core
@@ -237,7 +264,8 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
 LaunchR.slnx
 src/
   LaunchR.Core/            Models, JSON config store, icon store, target helpers, accent palette,
-                           rocket colour defaults (RocketColors)
+                           rocket colour defaults (RocketColors), Windows startup manager
+                           (AutoStartManager)
   LaunchR.App/             WPF application (AssemblyName: LaunchR -> LaunchR.exe)
     App.xaml(.cs)          Startup, single-instance handling, theme selection
     Themes/                Dark.xaml, Light.xaml (house style tokens), Styles.xaml
@@ -303,11 +331,29 @@ style/                     Original house style CSS, fonts, logo and "Yeah!" art
   added rows all write that field; popup tiles use it as both the visible label (two lines, then
   an ellipsis for unusually long names) and the automation/tooltip name, with the full name in
   the tooltip.
+- **Optional Windows startup.** `AutoStartManager` (Core) writes/deletes the `LaunchR` string
+  value in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` as
+  `"<Environment.ProcessPath>" --silent`. The Manager toggle calls
+  `AppController.TrySetStartWithWindows`, which updates the registry and saves
+  `settings.startWithWindows`; failures revert the toggle and show an error. On every start with
+  the setting on, the command is rewritten for the current executable path. With `--silent`,
+  `AppController.Start` creates the collection windows and hidden Manager handle, then returns
+  without opening a popup or the Manager. Re-launching `LaunchR.exe` normally still surfaces the
+  Manager through the single-instance message.
+- **Readable themed button labels.** The implicit `TextBlock` style deliberately sets no
+  `Foreground`; windows supply `Foreground="{DynamicResource TextBrush}"`. Button text therefore
+  inherits each button's own style foreground (white `OnAccentBrush` for primary buttons, white
+  `HeaderInkBrush` for header buttons, etc.) instead of being overridden by the implicit dark
+  `TextBrush` in the light theme.
 
 ### Known limitations
 
 - Windows 11 x64 only. Placement code supports multiple monitors and mixed DPI, but the automated
   tests ran on a single 125 %-scaled display.
+- The startup entry is per Windows user (HKCU) and points at the executable you ran when enabling
+  it; moving the EXE means starting it once from the new location so the path is repaired. If you
+  manage the `LaunchR` Run value with other tools while LaunchR is open, re-open the Manager to
+  see the refreshed toggle state.
 - The icon picker shows up to the first 400 icons of a file; for larger libraries only those are
   offered. Requested 256 px icons are scaled up by Windows when a file only contains smaller sizes.
 - Rocket colour tinting applies to the default rocket icon; custom image/library icons keep their

@@ -23,9 +23,12 @@
     <!-- ==================================================================
          TYPOGRAPHY
          ================================================================== -->
+    <!-- No Foreground setter here on purpose: text inherits its colour from the window
+         (TextBrush) or from a button/checkbox/tooltip (its own Foreground). An implicit
+         TextBlock foreground would override a button's white OnAccent/HeaderInk text in
+         the light theme and make primary/header button labels unreadable. -->
     <Style TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource MontserratFont}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
     </Style>
 

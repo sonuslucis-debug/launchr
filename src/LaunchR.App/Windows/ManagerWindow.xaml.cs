@@ -158,6 +158,7 @@ public partial class ManagerWindow : Window
         try
         {
             ChkShowYeah.IsChecked = _controller.Config.Settings.ShowYeah;
+            ChkStartWithWindows.IsChecked = _controller.IsAutoStartEffective;
 
             var themeAccent = TryBrush("AccentBrightBrush", Brushes.DodgerBlue);
             var rows = new List<CollectionRowVm>();
@@ -399,7 +400,8 @@ public partial class ManagerWindow : Window
         var collections = _controller.Config.Collections.Count;
         var apps = _controller.Config.Collections.Sum(c => c.Apps.Count);
         FooterInfo.Text = $"v{_controller.Version}  ·  {collections} {(collections == 1 ? "collection" : "collections")}  ·  " +
-                          $"{apps} {(apps == 1 ? "app" : "apps")}  ·  Starts on demand";
+                          $"{apps} {(apps == 1 ? "app" : "apps")}  ·  " +
+                          (_controller.IsAutoStartEffective ? "Starts with Windows" : "Starts on demand");
         FooterInfo.ToolTip = $"Data folder: {_controller.Store.DataDirectory}";
     }
 
@@ -1089,6 +1091,30 @@ public partial class ManagerWindow : Window
         SaveChanges(_controller.Config.Settings.ShowYeah
             ? "'Yeah!' animation enabled."
             : "'Yeah!' animation disabled.");
+    }
+
+    private void OnStartWithWindowsChanged(object sender, RoutedEventArgs e)
+    {
+        if (_suppress)
+            return;
+
+        var enabled = ChkStartWithWindows.IsChecked == true;
+        if (_controller.TrySetStartWithWindows(enabled, out var error))
+        {
+            ShowStatus(enabled
+                ? "LaunchR will start quietly when Windows starts."
+                : "LaunchR will start only when you open it.", StatusKind.Success);
+        }
+        else
+        {
+            // Put the toggle back in line with what is actually registered/saved.
+            _suppress = true;
+            ChkStartWithWindows.IsChecked = _controller.IsAutoStartEffective;
+            _suppress = false;
+            ShowStatus(error ?? "Could not change the Windows startup setting.", StatusKind.Error);
+        }
+
+        UpdateFooter();
     }
 
     // ------------------------------------------------------------------

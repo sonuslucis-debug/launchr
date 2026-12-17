@@ -9,6 +9,7 @@ using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 using LaunchR.Core;
+using Microsoft.Win32;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
@@ -19,10 +20,14 @@ public sealed class TestApp : IDisposable
 {
     private static readonly object Gate = new();
 
-    public TestApp(LaunchRConfig? seed = null, string[]? extraArgs = null, bool start = true)
+    public TestApp(LaunchRConfig? seed = null, string[]? extraArgs = null, bool start = true, string? autoStartKeyPath = null)
     {
         DataDir = Path.Combine(Path.GetTempPath(), "launchr-uitests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(DataDir);
+        AutoStartKeyPath = autoStartKeyPath;
+        _autoStartCleanupRoot = autoStartKeyPath is not null && autoStartKeyPath.EndsWith(@"\Run", StringComparison.OrdinalIgnoreCase)
+            ? autoStartKeyPath[..^4]
+            : null;
 
         if (seed is not null)
         {
@@ -33,6 +38,36 @@ public sealed class TestApp : IDisposable
 
         if (start)
             Start(extraArgs ?? Array.Empty<string>());
+    }
+
+    private readonly string? _autoStartCleanupRoot;
+
+    public string? AutoStartKeyPath { get; }
+
+    /// <summary>A temporary HKCU key path (ending in \Run) so tests never touch the real Run key.</summary>
+    public static string NewAutoStartKeyPath() => $@"Software\LaunchR.UiTests.{Guid.NewGuid():N}\Run";
+
+    public string? ReadTestAutoStartCommand()
+    {
+        if (AutoStartKeyPath is null)
+            return null;
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(AutoStartKeyPath, writable: false);
+            return key?.GetValue("LaunchR") as string;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public void WriteTestAutoStartCommand(string command)
+    {
+        if (AutoStartKeyPath is null)
+            throw new InvalidOperationException("No test autostart key configured.");
+        using var key = Registry.CurrentUser.CreateSubKey(AutoStartKeyPath, writable: true);
+        key!.SetValue("LaunchR", command, RegistryValueKind.String);
     }
 
     public string DataDir { get; }
@@ -69,6 +104,8 @@ public sealed class TestApp : IDisposable
         };
         foreach (var arg in args)
             startInfo.ArgumentList.Add(arg);
+        if (AutoStartKeyPath is not null)
+            startInfo.Environment["LAUNCHR_AUTOSTART_KEY"] = AutoStartKeyPath;
 
         Process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start LaunchR.exe.");
         App = Application.Attach(Process.Id);
@@ -465,6 +502,16 @@ public sealed class TestApp : IDisposable
         catch
         {
             // Best-effort cleanup.
+        }
+
+        try
+        {
+            if (_autoStartCleanupRoot is not null)
+                Registry.CurrentUser.DeleteSubKeyTree(_autoStartCleanupRoot, throwOnMissingSubKey: false);
+        }
+        catch
+        {
+            // Best-effort cleanup of the isolated startup registry key.
         }
     }
 

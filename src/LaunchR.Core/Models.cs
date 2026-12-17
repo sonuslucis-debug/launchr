@@ -35,8 +35,11 @@ public sealed class CollectionConfig
 
 public sealed class LaunchRSettings
 {
-    /// <summary>Show the floating "Yeah!" text when an app is launched.</summary>
+    /// <summary>Show the floating "Yeah!" graphic when an app is launched.</summary>
     public bool ShowYeah { get; set; } = true;
+
+    /// <summary>Start LaunchR quietly when Windows starts (off by default).</summary>
+    public bool StartWithWindows { get; set; } = false;
 }
 
 public sealed class LaunchRConfig

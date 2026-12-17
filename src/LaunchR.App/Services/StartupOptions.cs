@@ -14,11 +14,21 @@ public sealed class StartupOptions
     /// <summary>Optional theme override ("dark" or "light"); null follows the Windows app theme.</summary>
     public string? ThemeOverride { get; init; }
 
+    /// <summary>Start with collection taskbar buttons only: no popup and no Manager window.</summary>
+    public bool SilentStart { get; init; }
+
+    /// <summary>
+    /// Optional HKCU subkey override for the Windows startup entry (used by the automated tests so
+    /// they never touch the real Run key). Null uses Software\Microsoft\Windows\CurrentVersion\Run.
+    /// </summary>
+    public string? AutoStartKeyPath { get; init; }
+
     public static StartupOptions Parse(string[]? args)
     {
         var dataDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LaunchR");
         var manager = false;
+        var silent = false;
         string? themeOverride = null;
 
         if (args is not null)
@@ -29,6 +39,10 @@ public sealed class StartupOptions
                 if (arg.Equals("--manager", StringComparison.OrdinalIgnoreCase))
                 {
                     manager = true;
+                }
+                else if (arg.Equals("--silent", StringComparison.OrdinalIgnoreCase))
+                {
+                    silent = true;
                 }
                 else if (arg.Equals("--data-dir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
@@ -66,11 +80,17 @@ public sealed class StartupOptions
             !themeOverride.Equals("light", StringComparison.OrdinalIgnoreCase))
             themeOverride = null;
 
+        var autoStartKey = Environment.GetEnvironmentVariable("LAUNCHR_AUTOSTART_KEY");
+        if (string.IsNullOrWhiteSpace(autoStartKey))
+            autoStartKey = null;
+
         return new StartupOptions
         {
             DataDirectory = dataDirectory,
             StartWithManager = manager,
             ThemeOverride = themeOverride?.ToLowerInvariant(),
+            SilentStart = silent,
+            AutoStartKeyPath = autoStartKey?.Trim(),
         };
     }
 }

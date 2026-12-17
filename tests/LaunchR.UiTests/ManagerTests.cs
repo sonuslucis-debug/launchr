@@ -94,6 +94,8 @@ public class ManagerTests
         var manager = app.Manager();
         var checkBox = app.FindChild(manager, "ChkShowYeah").AsCheckBox();
         Assert.True(checkBox.IsChecked);
+        // The startup toggle is a separate setting and stays off while toggling the Yeah! option.
+        Assert.False(app.FindChild(manager, "ChkStartWithWindows").AsCheckBox().IsChecked);
 
         checkBox.Patterns.Toggle.Pattern.Toggle();
         app.WaitForConfig(c => !c.Settings.ShowYeah, what: "Yeah setting disabled");

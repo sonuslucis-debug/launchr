@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:LaunchR.Controls"
         Title="LaunchR — Manager" Width="1180" Height="780" MinWidth="1020" MinHeight="660"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
         Icon="pack://application:,,,/Assets/app.ico" FontFamily="{StaticResource MontserratFont}"
         UseLayoutRounding="True" SnapsToDevicePixels="True" AllowDrop="True"
         SourceInitialized="OnSourceInitialized" Closing="OnClosing" Closed="OnClosed"
@@ -160,8 +161,13 @@
                                       Content="Show 'Yeah!' on launch"
                                       Checked="OnShowYeahChanged" Unchecked="OnShowYeahChanged"
                                       AutomationProperties.AutomationId="ChkShowYeah" />
+                            <CheckBox x:Name="ChkStartWithWindows" Style="{StaticResource HouseCheckBox}" Margin="0,9,0,0"
+                                      Content="Start LaunchR when Windows starts"
+                                      Checked="OnStartWithWindowsChanged" Unchecked="OnStartWithWindowsChanged"
+                                      AutomationProperties.AutomationId="ChkStartWithWindows"
+                                      ToolTip="Adds a LaunchR entry to Windows startup for your user account. Turning it off removes the entry." />
                             <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0"
-                                       Text="LaunchR runs on demand. No startup entry is created, so it only starts when you open it." />
+                                       Text="Startup is off by default. When on, LaunchR starts quietly at sign-in with its taskbar buttons ready — no popup or Manager opens. Turn off to remove the startup entry." />
                         </StackPanel>
                     </StackPanel>
                 </Border>

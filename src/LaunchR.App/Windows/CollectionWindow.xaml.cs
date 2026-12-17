@@ -93,6 +93,13 @@ public partial class CollectionWindow : Window
             return;
         WindowState = WindowState.Normal;
         Activate();
+        // Normally OnStateChanged opens the popup; also ensure it opens even if the window had not
+        // finished its initial minimise when this was called.
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (!_isOpen && WindowState == WindowState.Normal && _ready)
+                OpenPopupCore();
+        }));
     }
 
     /// <summary>Re-reads the collection configuration: title, icon, accent, tiles.</summary>
@@ -363,7 +370,7 @@ public partial class CollectionWindow : Window
 
     private void OpenPopupCore()
     {
-        if (!_ready || WindowState != WindowState.Normal)
+        if (!_ready || _isOpen || WindowState != WindowState.Normal)
             return;
 
         if (!_controller.Config.Collections.Contains(_config))

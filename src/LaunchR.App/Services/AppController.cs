@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
@@ -33,9 +34,12 @@ public sealed class AppController
         _theme = theme;
         LoadResult = _store.Load();
         Config = LoadResult.Config;
+        AutoStart = new AutoStartManager(options.AutoStartKeyPath);
     }
 
     public LaunchRConfig Config { get; }
+
+    public AutoStartManager AutoStart { get; }
 
     public ConfigLoadResult LoadResult { get; }
 
@@ -54,6 +58,19 @@ public sealed class AppController
 
     public void Start()
     {
+        // Keep the optional startup command pointing at this executable (for example if it moved).
+        if (Config.Settings.StartWithWindows)
+        {
+            try
+            {
+                AutoStart.Enable(ExecutablePath());
+            }
+            catch
+            {
+                // A startup-entry refresh failure must never block launching LaunchR.
+            }
+        }
+
         var firstRun = Config.Collections.Count == 0;
         if (firstRun)
         {
@@ -67,6 +84,10 @@ public sealed class AppController
         _manager = new ManagerWindow(this);
         _manager.EnsureHandleForMessages();
 
+        // Started by the Windows startup entry: put the collection taskbar buttons in place only.
+        if (_options.SilentStart)
+            return;
+
         if (firstRun || _options.StartWithManager)
         {
             _manager.ShowManager(Config.Collections[0].Id);
@@ -75,6 +96,46 @@ public sealed class AppController
         {
             first.OpenFromShellActivation();
         }
+    }
+
+    /// <summary>True when LaunchR's startup setting is on and its Run entry is present.</summary>
+    public bool IsAutoStartEffective => Config.Settings.StartWithWindows && AutoStart.IsEnabled();
+
+    /// <summary>
+    /// Enables or disables the per-user Windows startup entry, then saves the setting. On failure
+    /// the registry is left as close to the previous state as possible and the error is returned.
+    /// </summary>
+    public bool TrySetStartWithWindows(bool enabled, out string? error)
+    {
+        try
+        {
+            if (enabled)
+                AutoStart.Enable(ExecutablePath());
+            else
+                AutoStart.Disable();
+        }
+        catch (Exception ex)
+        {
+            error = $"Could not update Windows startup: {ex.Message}";
+            return false;
+        }
+
+        Config.Settings.StartWithWindows = enabled;
+        if (!TrySave(out error))
+            return false;
+
+        error = null;
+        return true;
+    }
+
+    private static string ExecutablePath()
+    {
+        var path = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(path))
+            path = Process.GetCurrentProcess().MainModule?.FileName;
+        if (string.IsNullOrWhiteSpace(path))
+            throw new InvalidOperationException("Could not determine the LaunchR executable path.");
+        return path;
     }
 
     public bool TrySave(out string? error)
