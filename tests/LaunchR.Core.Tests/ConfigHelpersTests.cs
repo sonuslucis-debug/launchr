@@ -1,5 +1,25 @@
 namespace LaunchR.Core.Tests;
 
+public class RocketColorsTests
+{
+    [Theory]
+    [InlineData(null, "#C7D4EF")]
+    [InlineData("", "#C7D4EF")]
+    [InlineData("not-a-colour", "#C7D4EF")]
+    [InlineData("#2aa79b", "#2AA79B")]
+    [InlineData(" #E0685A ", "#E0685A")]
+    public void Resolve_FallsBackToTheDesignedRocketColour(string? input, string expected)
+    {
+        Assert.Equal(expected, RocketColors.Resolve(input));
+    }
+
+    [Fact]
+    public void DefaultHex_MatchesTheSuppliedSvgRocketFill()
+    {
+        Assert.Equal("#C7D4EF", RocketColors.DefaultHex);
+    }
+}
+
 public class ConfigHelpersTests
 {
     [Fact]

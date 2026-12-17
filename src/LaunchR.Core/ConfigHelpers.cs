@@ -94,6 +94,7 @@ public static class ConfigHelpers
 
             collection.Name = string.IsNullOrWhiteSpace(collection.Name) ? "Untitled Collection" : collection.Name.Trim();
             collection.AccentColor = AccentPalette.NormalizeColor(collection.AccentColor);
+            collection.IconColor = AccentPalette.NormalizeColor(collection.IconColor);
             if (string.IsNullOrWhiteSpace(collection.IconFile))
             {
                 collection.IconFile = null;

@@ -79,6 +79,40 @@ public class IconStoreTests
     }
 
     [Fact]
+    public void ImportPng_StoresExtractedIconData_ReplacingOtherFormats()
+    {
+        using var temp = new TempDir();
+        var store = new IconStore(Path.Combine(temp.Path, "icons"));
+        var ico = Path.Combine(temp.Path, "old.ico");
+        File.WriteAllBytes(ico, IcoHeader);
+        var oldName = store.ImportIcon("col1", ico);
+
+        var payload = PngHeader.Concat(new byte[] { 1, 2, 3, 4 }).ToArray();
+        var stored = store.ImportPng("col1", payload);
+
+        Assert.Equal("collection-col1.png", stored);
+        Assert.Equal(payload, File.ReadAllBytes(Path.Combine(store.IconsDirectory, stored)));
+        Assert.False(File.Exists(Path.Combine(store.IconsDirectory, oldName)));
+        Assert.NotNull(store.ResolveIconPath(new CollectionConfig { IconFile = stored }));
+        Assert.False(File.Exists(Path.Combine(store.IconsDirectory, stored + ".tmp")));
+
+        var again = store.ImportPng("..\\evil/id!", payload);
+        Assert.Equal("collection-evilid.png", again);
+    }
+
+    [Fact]
+    public void ImportPng_RejectsDataThatIsNotAPng()
+    {
+        using var temp = new TempDir();
+        var store = new IconStore(Path.Combine(temp.Path, "icons"));
+
+        Assert.Throws<InvalidDataException>(() => store.ImportPng("c1", new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));
+        Assert.Throws<InvalidDataException>(() => store.ImportPng("c1", IcoHeader));
+        Assert.Throws<InvalidDataException>(() => store.ImportPng("c1", null!));
+        Assert.False(Directory.Exists(store.IconsDirectory));
+    }
+
+    [Fact]
     public void ResolveIconPath_IgnoresPathTraversalInIconFile()
     {
         using var temp = new TempDir();

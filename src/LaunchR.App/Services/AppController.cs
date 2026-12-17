@@ -130,7 +130,16 @@ public sealed class AppController
             if (loaded is not null)
                 return loaded;
         }
-        return ImageLoader.DefaultRocket(decodeWidth);
+
+        try
+        {
+            // Default icon: the vector rocket from style/Launchr_icon.svg, tinted with the collection's icon colour.
+            return RocketIconRenderer.Render(collection.IconColor, decodeWidth);
+        }
+        catch
+        {
+            return ImageLoader.DefaultRocket(decodeWidth);
+        }
     }
 
     public ImageSource GetAppIcon(AppEntry entry, int size = 48)

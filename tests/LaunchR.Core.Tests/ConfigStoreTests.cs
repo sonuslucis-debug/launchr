@@ -34,6 +34,7 @@ public class ConfigStoreTests
                     Id = "work",
                     Name = "Work",
                     AccentColor = "#2AA79B",
+                    IconColor = "#e0685a",
                     IconFile = "collection-work.png",
                     Apps =
                     {
@@ -53,6 +54,7 @@ public class ConfigStoreTests
         Assert.Equal("work", work.Id);
         Assert.Equal("Work", work.Name);
         Assert.Equal("#2AA79B", work.AccentColor);
+        Assert.Equal("#E0685A", work.IconColor);
         Assert.Equal("collection-work.png", work.IconFile);
         Assert.Collection(work.Apps,
             a => { Assert.Equal("Editor", a.Name); Assert.Equal("--safe", a.Arguments); },
@@ -141,9 +143,9 @@ public class ConfigStoreTests
         File.WriteAllText(store.ConfigPath, """
         {
           "collections": [
-            { "id": "", "name": "  ", "accentColor": "red", "iconFile": "..\\..\\evil.png",
+            { "id": "", "name": "  ", "accentColor": "red", "iconColor": "blue", "iconFile": "..\\..\\evil.png",
               "apps": [ { "id": "", "name": "", "target": "  https://www.example.com/path  ", "arguments": "  -x  " } ] },
-            { "id": "dup", "name": "One", "apps": null },
+            { "id": "dup", "name": "One", "iconColor": "#2aa79b", "apps": null },
             { "id": "dup", "name": "Two", "apps": [ null, { "id": "x", "name": "Doc", "target": "C:\\a.txt" } ] }
           ],
           "settings": null
@@ -162,7 +164,9 @@ public class ConfigStoreTests
         Assert.False(string.IsNullOrWhiteSpace(first.Id));
         Assert.Equal("Untitled Collection", first.Name);
         Assert.Null(first.AccentColor);
+        Assert.Null(first.IconColor);
         Assert.Equal("evil.png", first.IconFile);
+        Assert.Equal("#2AA79B", cfg.Collections[1].IconColor);
         var app = Assert.Single(first.Apps);
         Assert.False(string.IsNullOrWhiteSpace(app.Id));
         Assert.Equal("example.com", app.Name);

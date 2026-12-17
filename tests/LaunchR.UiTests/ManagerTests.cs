@@ -218,12 +218,33 @@ public class ManagerTests
     }
 
     [Fact]
-    public void ChooseAndResetCustomIcon_PersistsAndUpdatesFiles()
+    public void RocketColour_IsSelectedAndPersisted()
+    {
+        using var app = StartManager(TestData.ConfigWithCollections("Internet"));
+        var manager = app.Manager();
+
+        Assert.True(app.FindChild(manager, "IconColor_Coral").IsEnabled);
+        app.FindChild(manager, "IconColor_Coral").AsButton().Invoke();
+        app.WaitForConfig(c => c.Collections[0].IconColor == "#E0685A", what: "rocket colour saved");
+        Assert.Contains("Coral", app.FindChild(manager, "IconColorNameText").Name);
+
+        app.FindChild(manager, "IconColor_Default").AsButton().Invoke();
+        app.WaitForConfig(c => c.Collections[0].IconColor is null, what: "rocket colour reset to default");
+        Assert.Contains("Default", app.FindChild(manager, "IconColorNameText").Name);
+    }
+
+    [Fact]
+    public void ChooseAndResetCustomIcon_PersistsAndUpdatesFiles_AndSuspendsRocketColour()
     {
         using var app = StartManager(TestData.ConfigWithCollections("Art"));
         var manager = app.Manager();
         var source = Path.Combine(app.DataDir, "custom-icon.png");
         File.WriteAllBytes(source, Convert.FromBase64String(TestIconPngBase64));
+
+        // Pick a rocket colour first; it should survive a custom icon round-trip.
+        app.FindChild(manager, "IconColor_Green").AsButton().Invoke();
+        app.WaitForConfig(c => c.Collections[0].IconColor == "#4CAF6D", what: "rocket colour saved");
+        Assert.True(app.FindChild(manager, "IconColor_Teal").IsEnabled);
 
         app.FindChild(manager, "BtnChooseIcon").AsButton().Invoke();
         app.ChooseFile("Choose a collection icon", source);
@@ -234,10 +255,119 @@ public class ManagerTests
         var storedPath = Path.Combine(app.DataDir, "icons", iconFile);
         Assert.True(File.Exists(storedPath));
 
+        TestApp.WaitUntil(() => !app.FindChild(manager, "IconColor_Teal").IsEnabled, 4000, "rocket colours disabled for a custom icon");
+        Assert.Contains("Custom icon in use", app.FindChild(manager, "IconColorNameText").Name);
+
         TestApp.WaitUntil(() => app.FindChild(manager, "BtnResetIcon").IsEnabled, 4000, "Reset icon enabled");
         app.FindChild(manager, "BtnResetIcon").AsButton().Invoke();
         app.WaitForConfig(c => c.Collections[0].IconFile is null, what: "icon reset");
         TestApp.WaitUntil(() => !File.Exists(storedPath), 4000, "custom icon file removed");
         Assert.False(app.FindChild(manager, "BtnResetIcon").IsEnabled);
+        Assert.Equal("#4CAF6D", app.ReadConfig().Collections[0].IconColor);
+        TestApp.WaitUntil(() => app.FindChild(manager, "IconColor_Teal").IsEnabled, 4000, "rocket colours re-enabled after reset");
+    }
+
+    [Fact]
+    public void IconLibrary_PicksAnIconFromShell32Dll_ThenResetReturnsToRocket()
+    {
+        using var app = StartManager(TestData.ConfigWithCollections("Art"));
+        var manager = app.Manager();
+
+        // shell32.dll ships with Windows 11 and holds hundreds of icons.
+        var library = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "shell32.dll");
+        Assert.True(File.Exists(library), $"Expected {library} to exist.");
+
+        app.FindChild(manager, "BtnChooseIcon").AsButton().Invoke();
+        app.ChooseFile("Choose a collection icon", library);
+
+        TestApp.WaitUntil(
+            () => app.TryFindChild(manager, "BtnIconPickerUse") is { IsEnabled: true },
+            20000,
+            "icon picker to populate from shell32.dll");
+        Assert.Contains("shell32.dll", app.FindChild(manager, "IconPickerTitle").Name);
+        Assert.Contains("icons found", app.FindChild(manager, "IconPickerMeta").Name);
+
+        var libraryTiles = manager.FindAllDescendants(app.Cf.ByControlType(ControlType.Button))
+            .Where(b => (b.Properties.AutomationId.ValueOrDefault ?? "").StartsWith("LibraryIcon_", StringComparison.Ordinal))
+            .ToList();
+        Assert.True(libraryTiles.Count >= 20, $"Expected many icons from shell32.dll, got {libraryTiles.Count}.");
+
+        // Pick a specific icon (not the default first one) and apply it.
+        app.FindChild(manager, "LibraryIcon_17").AsButton().Invoke();
+        app.FindChild(manager, "BtnIconPickerUse").AsButton().Invoke();
+        app.WaitForConfig(c => !string.IsNullOrWhiteSpace(c.Collections[0].IconFile), what: "library icon imported");
+
+        var collection = app.ReadConfig().Collections[0];
+        Assert.Equal("collection-" + collection.Id + ".png", collection.IconFile);
+        var storedPath = Path.Combine(app.DataDir, "icons", collection.IconFile!);
+        Assert.True(File.Exists(storedPath));
+
+        // Stored icon is a real PNG at a useful size.
+        var png = File.ReadAllBytes(storedPath);
+        Assert.True(png.Length > 100);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, png[..8]);
+        var width = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4));
+        var height = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4));
+        Assert.True(width >= 48 && height >= 48, $"Expected a large icon, got {width}x{height}.");
+
+        TestApp.WaitUntil(() => !app.FindChild(manager, "IconColor_Teal").IsEnabled, 4000, "rocket colours disabled while library icon is used");
+
+        app.FindChild(manager, "BtnResetIcon").AsButton().Invoke();
+        app.WaitForConfig(c => c.Collections[0].IconFile is null, what: "library icon reset");
+        TestApp.WaitUntil(() => app.FindChild(manager, "IconColor_Teal").IsEnabled, 4000, "rocket colours re-enabled");
+        Assert.False(File.Exists(storedPath));
+    }
+
+    [Fact]
+    public void IconLibrary_CanExtractAnIconFromAnyProgramFile_NotOnlyShell32()
+    {
+        using var app = StartManager(TestData.ConfigWithCollections("Tools"));
+        var manager = app.Manager();
+
+        // A completely different file from shell32.dll: LaunchR.exe's own application icon.
+        var program = TestApp.AppExe;
+        Assert.True(File.Exists(program), $"Expected {program} to exist.");
+
+        app.FindChild(manager, "BtnChooseIcon").AsButton().Invoke();
+        app.ChooseFile("Choose a collection icon", program);
+
+        // A one-icon file is applied directly; if the file exposes several icons, confirm the picker.
+        TestApp.WaitUntil(
+            () => !string.IsNullOrWhiteSpace(app.ReadConfig().Collections[0].IconFile) ||
+                  app.TryFindChild(manager, "BtnIconPickerUse") is not null,
+            10000,
+            "icon extraction from an arbitrary EXE");
+        if (app.TryFindChild(manager, "BtnIconPickerUse") is not null)
+        {
+            TestApp.WaitUntil(() => app.FindChild(manager, "BtnIconPickerUse").IsEnabled, 15000, "picker to populate");
+            app.FindChild(manager, "BtnIconPickerUse").AsButton().Invoke();
+        }
+
+        app.WaitForConfig(c => !string.IsNullOrWhiteSpace(c.Collections[0].IconFile), what: "EXE icon saved");
+        var stored = Path.Combine(app.DataDir, "icons", app.ReadConfig().Collections[0].IconFile!);
+        Assert.True(File.Exists(stored));
+        var png = File.ReadAllBytes(stored);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, png[..8]);
+    }
+
+    [Fact]
+    public void IconLibraryPicker_CancelLeavesTheExistingIconUnchanged()
+    {
+        using var app = StartManager(TestData.ConfigWithCollections("Art"));
+        var manager = app.Manager();
+        var library = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "shell32.dll");
+
+        app.FindChild(manager, "BtnChooseIcon").AsButton().Invoke();
+        app.ChooseFile("Choose a collection icon", library);
+        TestApp.WaitUntil(
+            () => app.TryFindChild(manager, "BtnIconPickerUse") is { IsEnabled: true },
+            20000,
+            "icon picker to populate");
+
+        app.FindChild(manager, "BtnIconPickerCancel").AsButton().Invoke();
+        TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnIconPickerUse") is null, 4000, "icon picker to close");
+        Assert.Null(app.ReadConfig().Collections[0].IconFile);
+        var iconsDir = Path.Combine(app.DataDir, "icons");
+        Assert.True(!Directory.Exists(iconsDir) || Directory.GetFiles(iconsDir).Length == 0);
     }
 }

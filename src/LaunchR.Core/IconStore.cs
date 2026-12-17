@@ -49,6 +49,28 @@ public sealed class IconStore
         return fileName;
     }
 
+    /// <summary>
+    /// Stores PNG image data (for example an icon extracted from a DLL or EXE) as the collection's
+    /// custom icon, replacing any previous custom icon. Returns the stored file name.
+    /// </summary>
+    public string ImportPng(string collectionId, byte[] pngBytes)
+    {
+        if (pngBytes is null || pngBytes.Length < 8 ||
+            pngBytes[0] != 0x89 || pngBytes[1] != 0x50 || pngBytes[2] != 0x4E || pngBytes[3] != 0x47 ||
+            pngBytes[4] != 0x0D || pngBytes[5] != 0x0A || pngBytes[6] != 0x1A || pngBytes[7] != 0x0A)
+            throw new InvalidDataException("The icon data is not a valid PNG image.");
+
+        Directory.CreateDirectory(IconsDirectory);
+        var safeId = SanitizeId(collectionId);
+        var fileName = $"collection-{safeId}.png";
+        var destination = Path.Combine(IconsDirectory, fileName);
+        var temp = destination + ".tmp";
+        File.WriteAllBytes(temp, pngBytes);
+        File.Move(temp, destination, overwrite: true);
+        RemoveIconsFor(collectionId, keepFileName: fileName);
+        return fileName;
+    }
+
     public void RemoveIconsFor(string collectionId, string? keepFileName = null)
     {
         if (!Directory.Exists(IconsDirectory))

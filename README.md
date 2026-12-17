@@ -32,8 +32,17 @@ each with its own icon, name and accent colour.
 - **Manager window.** Create, rename, reorder and delete collections; add apps with a file picker
   or by dragging files, shortcuts, folders or `http(s)` links onto the window; edit an app's name,
   target and arguments; reorder or remove apps.
-- **Custom collection icons and accent colours.** Use the bundled rocket or choose your own
-  PNG/ICO/JPG/BMP icon per collection; pick one of seven accent colours (or follow the OS theme).
+- **Custom collection icons — images or any icon library.** Use the bundled rocket, choose a
+  PNG/ICO/JPG/BMP image, or browse **any** file that contains icons: DLLs, EXEs, CPLs, OCXs, ICLs,
+  SCRs (for example `shell32.dll`, `imageres.dll`, `notepad.exe`, or any app's EXE). A file with
+  one icon is applied straight away; a file with several opens an icon picker grid. The selected
+  icon is saved as a 256 px PNG in LaunchR's data folder. **Use Rocket** returns to the default.
+- **Rocket colour and accent colour.** Tint the default rocket icon (drawn from the supplied
+  `style/Launchr_icon.svg` vector) using the same swatches as the accent colour: `Default` keeps
+  the designed `#C7D4EF` periwinkle, while Sky, Teal, Green, Amber, Coral, Magenta or Violet
+  recolour the taskbar button, popup and Manager previews. Accent colours control the popup's
+  hover/focus highlights (or `Default` follows the OS theme). Custom/imported icons keep their own
+  colours, so the rocket colour swatches are disabled until you return to the rocket.
 - **Follows the OS theme.** Light and dark palettes are taken from the Sonus Lucis house style
   and switch live when the Windows app theme changes.
 - **"Yeah!" launch flourish.** A toggleable "Yeah!" burst pops up from the launched app's tile,
@@ -112,7 +121,7 @@ starting `LaunchR.exe` again while it is already running.
 | Area | What you can do |
 | --- | --- |
 | **Collections** (left) | **New** adds a collection and selects its name for typing; edit the name in the **Name** box (`Enter` or click away to save); **Delete** asks for confirmation; **Up / Down** reorder the list. |
-| **Collection** (top right) | **Choose Icon…** imports a PNG, ICO, JPG or BMP (copied into the LaunchR data folder); **Use Rocket** returns to the default; accent swatches recolour the popup's hover/focus highlights; `Default` follows the OS theme. |
+| **Collection** (top right) | **Name** renames the collection. **Choose Icon…** picks an image (PNG, ICO, JPG, BMP) or browses any file with icons (DLL, EXE, CPL, OCX, ICL, SCR, …) and opens an icon picker when there are several; **Use Rocket** returns to the default rocket. **Accent colour** recolours the popup's hover/focus highlights (`Default` follows the OS theme). **Icon colour (rocket)** tints the default rocket icon (`Default` is the designed periwinkle `#C7D4EF`); it is disabled while a custom/imported icon is in use. |
 | **Apps** (bottom right) | **Add Apps…** opens a multi-select file picker; you can also drag files, `.lnk` shortcuts, folders or web links onto the Manager window. Select a row to **Edit…** (name, target with **Browse…**, optional arguments), **Remove**, or move it **Up / Down**. Duplicate targets are ignored. |
 | **Settings** (left, bottom) | Toggle **Show 'Yeah!' on launch**. |
 | **Header** | **New Collection** shortcut and **Exit LaunchR**. Closing the Manager window (X) only hides it; LaunchR keeps running. |
@@ -120,6 +129,24 @@ starting `LaunchR.exe` again while it is already running.
 Supported app targets include `.exe`, `.lnk`, `.bat`, `.cmd`, `.com`, `.msc`, documents, folders
 and URLs (`http`, `https`, `mailto`, `ms-settings`, `shell`, …). Targets are launched through the
 Windows shell, with the optional arguments appended.
+
+### Choosing a collection icon
+
+1. Select a collection, then choose **Choose Icon…**. The file dialog opens on *Images, icon
+   libraries and programs* — images and icon-bearing files (`*.dll;*.exe;*.cpl;*.ocx;*.icl;*.scr`)
+   are listed together, and **All files** is available for anything else. Browse anywhere:
+   `C:\Windows\System32\shell32.dll`, `imageres.dll`, `moricons.dll`, a program's `.exe`, a `.cpl`
+   Control Panel applet, third-party DLLs, your own icon library, or an image file.
+2. **If it is an image** (PNG, ICO, JPG/JPEG or BMP), it is copied in as the collection icon.
+3. **If it contains one icon** (for example a typical application EXE), that icon is extracted and
+   used immediately as a 256 px PNG.
+4. **If it contains several icons** (for example `shell32.dll`), a **Choose an icon from
+   \<file\>** dialog opens showing what was found. Click any tile to select it (the first tile is
+   selected initially), then click **Use Icon**; **Cancel** or `Esc` leaves the current icon
+   unchanged. Up to the first 400 icons in a file are offered; the grid scrolls.
+5. **Use Rocket** removes the custom icon (and its copied file) and returns to the tintable vector
+   rocket. If a chosen file holds no readable icons, the status line explains that and nothing
+   changes.
 
 ### Updating, backup and recovery
 
@@ -178,13 +205,17 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
 
 ### Testing notes
 
-- **Unit tests:** configuration storage (round-trip, atomic writes, backups, corrupt-file recovery,
-  normalisation), target/URL handling, accents, icon import rules and reorder helpers.
-- **UI tests (FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
+- **Unit tests (51):** configuration storage (round-trip, atomic writes, backups, corrupt-file
+  recovery, normalisation including `iconColor`), target/URL handling, accents, rocket colour
+  resolution, icon import rules (including extracted PNG data) and reorder helpers.
+- **UI tests (23, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
   `--data-dir` each time. They cover first-run setup, per-collection taskbar buttons, popup
   anchoring and keyboard navigation, tile launch + marker file + "Yeah!" overlay timing (on and
   off), missing-target inline errors, rename/delete flows, add/edit/reorder/remove apps including
-  the real Windows file dialog, icon import/reset, accent and setting persistence, single-instance
+  the real Windows file dialog, image icon import/reset, rocket colour selection and persistence,
+  the colour swatches being disabled with a custom icon, choosing an icon from `shell32.dll`
+  (multi-icon picker with a non-default tile), extracting an icon from a different file
+  (`LaunchR.exe`), cancelling the picker, accent and setting persistence, single-instance
   hand-off, Manager close-hides behaviour, Exit cleanup, and that no autostart entry is created.
   Because they click real taskbar buttons with the mouse, run them locally on an unlocked,
   interactive desktop where the taskbar is visible; they are intentionally not part of the CI job.
@@ -196,13 +227,15 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
 ```
 LaunchR.slnx
 src/
-  LaunchR.Core/            Models, JSON config store, icon store, target helpers, accent palette
+  LaunchR.Core/            Models, JSON config store, icon store, target helpers, accent palette,
+                           rocket colour defaults (RocketColors)
   LaunchR.App/             WPF application (AssemblyName: LaunchR -> LaunchR.exe)
     App.xaml(.cs)          Startup, single-instance handling, theme selection
     Themes/                Dark.xaml, Light.xaml (house style tokens), Styles.xaml
     Controls/              Wordmark.xaml (Launch + slanted italic R)
     Services/              AppController, WindowIdentity, TaskbarLocator, ScreenGeometry,
-                           ThemeService, ShellIconLoader, ImageLoader, AppLauncher, DwmHelper
+                           ThemeService, ShellIconLoader, ImageLoader, AppLauncher, DwmHelper,
+                           RocketIconRenderer (vector rocket in any colour), IconLibrary (DLL/EXE icons)
     Windows/               ManagerWindow, CollectionWindow (taskbar button + popup),
                            YeahOverlayWindow
     Assets/                app.ico, launchr_logo.png, yeah_icon.png, Fonts/Montserrat*.otf + OFL.txt
@@ -239,11 +272,26 @@ style/                     Original house style CSS, fonts, logo and "Yeah!" art
   WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) shows `yeah_icon.png` starting at the clicked tile's screen
   point, then animates it upward, shrinking and fading out over ~1.15 s. Each launch gets its own
   overlay window.
+- **Rocket icon colours.** `RocketIconRenderer` draws the paths from `style/Launchr_icon.svg`
+  (navy `#0E3A5B` badge and portholes, rocket fill from the collection's `iconColor` or the default
+  `#C7D4EF`) into cached, frozen `RenderTargetBitmap`s per colour and pixel size. Those bitmaps
+  become the window/taskbar icon (`Window.Icon` honours per-collection `iconColor`) and the Manager
+  and popup previews. Custom icons bypass the renderer and are loaded from the data folder.
+- **Icon libraries.** `IconLibrary` counts icons with `ExtractIconEx(path, -1, …)`, then extracts
+  individual icons with `PrivateExtractIcons` at the requested pixel size (falling back to
+  `ExtractIconEx`'s 32 px icon). Previews are shown at 48 px; the selected icon is extracted at
+  256 px (then 64/32 if unavailable), PNG-encoded by WPF, and written by
+  `IconStore.ImportPng`. Any file is attempted, so unusual icon-bearing formats work too; files
+  with no readable icons are rejected with a status message.
 
 ### Known limitations
 
 - Windows 11 x64 only. Placement code supports multiple monitors and mixed DPI, but the automated
   tests ran on a single 125 %-scaled display.
+- The icon picker shows up to the first 400 icons of a file; for larger libraries only those are
+  offered. Requested 256 px icons are scaled up by Windows when a file only contains smaller sizes.
+- Rocket colour tinting applies to the default rocket icon; custom image/library icons keep their
+  own colours (the swatches are disabled until **Use Rocket** is pressed).
 - A collection rename does not update the Windows taskbar tooltip until LaunchR restarts (the
   popup header and Manager update immediately).
 - Web links share the default browser's icon (no favicon downloading — LaunchR is offline).
@@ -253,7 +301,8 @@ style/                     Original house style CSS, fonts, logo and "Yeah!" art
 ## Licence and credits
 
 - **Licence:** [MIT](LICENSE) © 2026 Sonus Lucis.
-- **Design and app direction:** Sonus Lucis (logo, rocket icon, "Yeah!" artwork, house style).
+- **Design and app direction:** Sonus Lucis (logo, rocket vector artwork `style/Launchr_icon.svg`
+  and `launchr_logo.png`, "Yeah!" artwork, house style).
 - **Code and programming:** Built with DeepSeek V4.1 Flash 1214 via Opencode.
 - **Typeface:** [Montserrat](https://fonts.google.com/specimen/Montserrat) by Julieta Ulanovsky
   and contributors, licensed under the SIL Open Font License 1.1. The licence text is bundled at

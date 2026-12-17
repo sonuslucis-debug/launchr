@@ -215,10 +215,17 @@
                                          AutomationProperties.AutomationId="TxtCollectionName"
                                          ToolTip="Shown in the popup header and on the taskbar tooltip" />
 
-                                <TextBlock Text="ACCENT COLOUR" Style="{StaticResource FieldLabel}" Margin="0,10,0,0" />
+                                <TextBlock Text="ACCENT COLOUR" Style="{StaticResource FieldLabel}" Margin="0,9,0,0" />
                                 <StackPanel x:Name="AccentPanel" Orientation="Horizontal" Margin="0,5,0,0" />
                                 <TextBlock x:Name="AccentNameText" Style="{StaticResource MetaText}" Margin="0,4,0,0"
                                            AutomationProperties.AutomationId="AccentNameText" />
+
+                                <TextBlock Text="ICON COLOUR (ROCKET)" Style="{StaticResource FieldLabel}" Margin="0,9,0,0"
+                                           ToolTip="Tints the default LaunchR rocket icon. Custom icon images and icons imported from libraries keep their own colours." />
+                                <StackPanel x:Name="IconColorPanel" Orientation="Horizontal" Margin="0,5,0,0" />
+                                <TextBlock x:Name="IconColorNameText" Style="{StaticResource MetaText}" Margin="0,4,0,0"
+                                           TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="IconColorNameText" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -397,6 +404,49 @@
                                     AutomationProperties.AutomationId="BtnConfirmCancel" />
                             <Button x:Name="BtnConfirmDelete" Style="{StaticResource BtnDanger}" Content="Delete"
                                     Click="OnConfirmDelete" AutomationProperties.AutomationId="BtnConfirmDelete" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Choose an icon from a library (DLL / EXE / CPL / OCX / ICL / SCR) -->
+            <Border x:Name="IconPickerDialog" Width="600" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="4" Visibility="Collapsed"
+                    AutomationProperties.AutomationId="IconPickerDialog">
+                <StackPanel>
+                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1" Padding="14,9">
+                        <StackPanel>
+                            <TextBlock x:Name="IconPickerTitle" FontSize="14.5" FontWeight="Bold" Text="Choose an icon"
+                                       TextTrimming="CharacterEllipsis"
+                                       AutomationProperties.AutomationId="IconPickerTitle" />
+                            <TextBlock x:Name="IconPickerMeta" Style="{StaticResource MetaText}" Margin="0,3,0,0"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="IconPickerMeta" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Margin="8,8,8,8">
+                        <ScrollViewer x:Name="IconPickerScroll" Height="336" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                                      Background="{DynamicResource SurfaceSunkenBrush}">
+                            <WrapPanel x:Name="IconPickerPanel" Orientation="Horizontal" Margin="4" />
+                        </ScrollViewer>
+                        <TextBlock x:Name="IconPickerLoading" Text="Reading icons…" Style="{StaticResource BodyText}"
+                                   Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" Margin="0,150" TextAlignment="Center"
+                                   AutomationProperties.AutomationId="IconPickerLoading" />
+                    </Grid>
+
+                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,1,0,0" Padding="10,8">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="BtnIconPickerCancel" Style="{StaticResource BtnSecondary}" Content="Cancel"
+                                    Click="OnIconPickerCancel" Margin="0,0,6,0"
+                                    AutomationProperties.AutomationId="BtnIconPickerCancel" />
+                            <Button x:Name="BtnIconPickerUse" Style="{StaticResource BtnPrimary}" Content="Use Icon"
+                                    Click="OnIconPickerUse" AutomationProperties.AutomationId="BtnIconPickerUse" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

@@ -24,6 +24,9 @@ public sealed class CollectionConfig
     /// <summary>File name (not a path) inside the icons directory, or null for the default rocket.</summary>
     public string? IconFile { get; set; }
 
+    /// <summary>Optional colour for the default rocket icon as "#RRGGBB", or null for the designed default.</summary>
+    public string? IconColor { get; set; }
+
     /// <summary>Optional accent colour as "#RRGGBB", or null for the theme default.</summary>
     public string? AccentColor { get; set; }
 

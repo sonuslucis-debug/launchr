@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
@@ -6,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using LaunchR.Core;
 using LaunchR.Services;
@@ -33,6 +35,10 @@ public partial class ManagerWindow : Window
     private AppEntry? _selectedApp;
     private AppEntry? _editingApp;
     private CollectionConfig? _confirmingDelete;
+
+    private readonly List<Button> _iconPickerButtons = new();
+    private string? _iconPickerFile;
+    private int _iconPickerSelectedIndex = -1;
 
     public ManagerWindow(AppController controller)
     {
@@ -208,6 +214,8 @@ public partial class ManagerWindow : Window
                 IconPreview.Source = null;
                 AccentPanel.Children.Clear();
                 AccentNameText.Text = "";
+                IconColorPanel.Children.Clear();
+                IconColorNameText.Text = "";
                 AppsList.ItemsSource = null;
                 AppsEmptyText.Visibility = Visibility.Collapsed;
                 AppsMeta.Text = "0 APPS";
@@ -219,6 +227,7 @@ public partial class ManagerWindow : Window
             TxtCollectionName.Text = collection.Name;
             IconPreview.Source = _controller.GetCollectionIcon(collection, 128);
             BuildAccentSwatches(collection);
+            BuildIconSwatches(collection);
 
             var appRows = new List<AppRowVm>();
             foreach (var app in collection.Apps)
@@ -289,6 +298,68 @@ public partial class ManagerWindow : Window
         AccentNameText.Text = selected.Hex is null
             ? "Accent: Default (follows the OS theme)"
             : $"Accent: {selected.Name}";
+    }
+
+    private void BuildIconSwatches(CollectionConfig collection)
+    {
+        IconColorPanel.Children.Clear();
+        var hasCustomIcon = _controller.Icons.ResolveIconPath(collection) is not null;
+        var current = AccentPalette.NormalizeColor(collection.IconColor);
+        var normalBorder = TryBrush("BorderBrush", Brushes.Gray);
+        var selectedBorder = TryBrush("TextBrush", Brushes.White);
+        var style = (Style)FindResource("BtnSwatch");
+
+        foreach (var option in AccentPalette.All)
+        {
+            var isSelected = string.Equals(option.Hex, current, StringComparison.OrdinalIgnoreCase);
+            var hex = option.Hex ?? RocketColors.DefaultHex;
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            var button = new Button
+            {
+                Style = style,
+                Background = brush,
+                Tag = option,
+                BorderBrush = isSelected ? selectedBorder : normalBorder,
+                BorderThickness = new Thickness(isSelected ? 2 : 1),
+                IsEnabled = !hasCustomIcon,
+                ToolTip = hasCustomIcon
+                    ? "Reset to the rocket to change its colour"
+                    : isSelected ? $"{option.Name} (selected)" : option.Name,
+            };
+            AutomationProperties.SetAutomationId(button, "IconColor_" + option.Name);
+            AutomationProperties.SetName(button, option.Name);
+            button.Click += OnIconColorClick;
+            IconColorPanel.Children.Add(button);
+        }
+
+        var selected = AccentPalette.FindByHex(current);
+        if (hasCustomIcon)
+            IconColorNameText.Text = "Custom icon in use — reset to the rocket to change its colour.";
+        else if (selected.Hex is null)
+            IconColorNameText.Text = "Icon colour: Default";
+        else if (selected.Name == "Custom")
+            IconColorNameText.Text = $"Icon colour: Custom ({selected.Hex})";
+        else
+            IconColorNameText.Text = $"Icon colour: {selected.Name}";
+    }
+
+    private void OnIconColorClick(object sender, RoutedEventArgs e)
+    {
+        if (_suppress || _selectedCollection is null)
+            return;
+        if (sender is not Button { Tag: AccentOption option } button || !button.IsEnabled)
+            return;
+        var collection = _selectedCollection;
+        var current = AccentPalette.NormalizeColor(collection.IconColor);
+        if (string.Equals(option.Hex, current, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        collection.IconColor = option.Hex;
+        if (SaveChanges(option.Hex is null
+                ? "Rocket colour reset to the default."
+                : $"Rocket colour set to {option.Name}."))
+            _controller.NotifyCollectionUpdated(collection);
+        RefreshAll(collection.Id, _selectedApp?.Id);
     }
 
     private void UpdateCommandStates()
@@ -518,28 +589,223 @@ public partial class ManagerWindow : Window
         if (_dialogOpen || _selectedCollection is null)
             return;
         var collection = _selectedCollection;
+        const string iconPatterns = "*.png;*.ico;*.jpg;*.jpeg;*.bmp;*.dll;*.exe;*.cpl;*.ocx;*.icl;*.scr";
         var dialog = new OpenFileDialog
         {
             Title = "Choose a collection icon",
-            Filter = "Icon images (*.png;*.ico;*.jpg;*.jpeg;*.bmp)|*.png;*.ico;*.jpg;*.jpeg;*.bmp|All files (*.*)|*.*",
+            Filter =
+                $"Images, icon libraries and programs ({iconPatterns})|{iconPatterns}|" +
+                "Icon images (*.png;*.ico;*.jpg;*.jpeg;*.bmp)|*.png;*.ico;*.jpg;*.jpeg;*.bmp|" +
+                "Icon libraries and programs (*.dll;*.exe;*.cpl;*.ocx;*.icl;*.scr)|*.dll;*.exe;*.cpl;*.ocx;*.icl;*.scr|" +
+                "All files (*.*)|*.*",
             CheckFileExists = true,
             Multiselect = false,
         };
         if (dialog.ShowDialog(this) != true)
             return;
 
+        ApplyChosenIconFile(collection, dialog.FileName);
+    }
+
+    /// <summary>
+    /// Handles an image file directly, or extracts icons from any file that contains icon
+    /// resources: DLL/EXE/CPL/OCX/ICL/SCR and anything else the shell can read icons from.
+    /// One icon is applied immediately; two or more open the icon picker.
+    /// </summary>
+    private void ApplyChosenIconFile(CollectionConfig collection, string filePath)
+    {
         try
         {
-            var stored = _controller.Icons.ImportIcon(collection.Id, dialog.FileName);
-            collection.IconFile = stored;
-            if (SaveChanges($"Updated the icon for '{collection.Name}'."))
-                _controller.NotifyCollectionUpdated(collection);
-            RefreshAll(collection.Id, _selectedApp?.Id);
+            if (IconStore.IsSupportedExtension(filePath))
+            {
+                var stored = _controller.Icons.ImportIcon(collection.Id, filePath);
+                ApplyStoredIcon(collection, stored, $"Updated the icon for '{collection.Name}'.");
+                return;
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            var count = IconLibrary.CountIcons(filePath);
+            if (count <= 0)
+            {
+                ShowStatus(
+                    $"No icons were found in '{fileName}'. Choose an image (PNG, ICO, JPG, BMP) or a file that contains icons " +
+                    "(for example a DLL, EXE, CPL, OCX, ICL or SCR).",
+                    StatusKind.Warning);
+                return;
+            }
+
+            if (count == 1)
+            {
+                UseLibraryIcon(collection, filePath, 0);
+                return;
+            }
+
+            OpenIconPicker(filePath, count);
         }
         catch (Exception ex)
         {
             ShowStatus(ex.Message, StatusKind.Error);
         }
+    }
+
+    private void ApplyStoredIcon(CollectionConfig collection, string storedFileName, string message)
+    {
+        collection.IconFile = storedFileName;
+        if (SaveChanges(message))
+            _controller.NotifyCollectionUpdated(collection);
+        RefreshAll(collection.Id, _selectedApp?.Id);
+    }
+
+    /// <summary>Extracts an icon from a library file as a 256 px PNG, stores it and applies it.</summary>
+    private bool UseLibraryIcon(CollectionConfig collection, string filePath, int index)
+    {
+        try
+        {
+            var fileName = Path.GetFileName(filePath);
+            var bitmap = IconLibrary.Extract(filePath, index, 256)
+                         ?? IconLibrary.Extract(filePath, index, 64)
+                         ?? IconLibrary.Extract(filePath, index, 32);
+            if (bitmap is null)
+            {
+                ShowStatus($"Icon {index} could not be read from '{fileName}'.", StatusKind.Error);
+                return false;
+            }
+
+            var png = IconLibrary.EncodePng(bitmap);
+            var stored = _controller.Icons.ImportPng(collection.Id, png);
+            ApplyStoredIcon(collection, stored, $"Updated the icon for '{collection.Name}' from '{fileName}' (icon {index}).");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ShowStatus(ex.Message, StatusKind.Error);
+            return false;
+        }
+    }
+
+    private void OpenIconPicker(string filePath, int count)
+    {
+        _iconPickerFile = filePath;
+        _iconPickerSelectedIndex = -1;
+        _iconPickerButtons.Clear();
+        IconPickerPanel.Children.Clear();
+
+        var fileName = Path.GetFileName(filePath);
+        var shown = Math.Min(count, IconLibrary.MaxPickerIcons);
+        IconPickerTitle.Text = $"Choose an icon from {fileName}";
+        IconPickerMeta.Text = $"{count} {(count == 1 ? "icon" : "icons")} found · Select one, then choose Use Icon." +
+                              (shown < count ? $" Showing the first {shown}." : "");
+        IconPickerLoading.Text = "Reading icons…";
+        IconPickerLoading.Visibility = Visibility.Visible;
+        IconPickerScroll.Visibility = Visibility.Collapsed;
+        BtnIconPickerUse.IsEnabled = false;
+
+        _dialogOpen = true;
+        DialogLayer.Visibility = Visibility.Visible;
+        ConfirmDialog.Visibility = Visibility.Collapsed;
+        EditDialog.Visibility = Visibility.Collapsed;
+        IconPickerDialog.Visibility = Visibility.Visible;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => PopulateIconPicker(filePath, shown)));
+    }
+
+    private void PopulateIconPicker(string filePath, int shown)
+    {
+        if (!_dialogOpen ||
+            IconPickerDialog.Visibility != Visibility.Visible ||
+            !string.Equals(_iconPickerFile, filePath, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var style = (Style)FindResource("BtnIconChoice");
+        var previews = new List<(int Index, BitmapSource Image)>();
+        for (var i = 0; i < shown; i++)
+        {
+            var preview = IconLibrary.Extract(filePath, i, 48);
+            if (preview is not null)
+                previews.Add((i, preview));
+        }
+
+        if (previews.Count == 0)
+        {
+            IconPickerLoading.Text = "No icons could be read from this file.";
+            BtnIconPickerUse.IsEnabled = false;
+            return;
+        }
+
+        foreach (var (index, image) in previews)
+        {
+            var picture = new Image
+            {
+                Source = image,
+                Width = 40,
+                Height = 40,
+                Stretch = Stretch.Uniform,
+            };
+            RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+            var button = new Button
+            {
+                Style = style,
+                Content = picture,
+                Tag = index,
+                ToolTip = $"Icon {index}",
+            };
+            AutomationProperties.SetAutomationId(button, "LibraryIcon_" + index);
+            AutomationProperties.SetName(button, "Icon " + index);
+            button.Click += OnIconPickerTileClick;
+            _iconPickerButtons.Add(button);
+            IconPickerPanel.Children.Add(button);
+        }
+
+        IconPickerLoading.Visibility = Visibility.Collapsed;
+        IconPickerScroll.Visibility = Visibility.Visible;
+        SelectIconPickerIndex(previews[0].Index);
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (_dialogOpen && _iconPickerButtons.Count > 0)
+            {
+                _iconPickerButtons[0].Focus();
+                Keyboard.Focus(_iconPickerButtons[0]);
+            }
+        }));
+    }
+
+    private void OnIconPickerTileClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: int index })
+            SelectIconPickerIndex(index);
+    }
+
+    private void SelectIconPickerIndex(int index)
+    {
+        _iconPickerSelectedIndex = index;
+        var selectedBackground = TryBrush("AccentSoftBrush", Brushes.Transparent);
+        var selectedBorder = TryBrush("AccentBrightBrush", Brushes.DodgerBlue);
+
+        foreach (var button in _iconPickerButtons)
+        {
+            var isSelected = button.Tag is int value && value == index;
+            button.Background = isSelected ? selectedBackground : Brushes.Transparent;
+            button.BorderBrush = isSelected ? selectedBorder : Brushes.Transparent;
+            button.BorderThickness = new Thickness(isSelected ? 2 : 1);
+        }
+        BtnIconPickerUse.IsEnabled = index >= 0;
+    }
+
+    private void OnIconPickerCancel(object sender, RoutedEventArgs e)
+    {
+        CloseDialog();
+    }
+
+    private void OnIconPickerUse(object sender, RoutedEventArgs e)
+    {
+        if (!_dialogOpen || _selectedCollection is null || _iconPickerFile is null || _iconPickerSelectedIndex < 0)
+            return;
+        var collection = _selectedCollection;
+        var filePath = _iconPickerFile;
+        var index = _iconPickerSelectedIndex;
+        CloseDialog();
+        UseLibraryIcon(collection, filePath, index);
     }
 
     private void OnResetIcon(object sender, RoutedEventArgs e)
@@ -766,6 +1032,7 @@ public partial class ManagerWindow : Window
         DialogLayer.Visibility = Visibility.Visible;
         ConfirmDialog.Visibility = dialog == ConfirmDialog ? Visibility.Visible : Visibility.Collapsed;
         EditDialog.Visibility = dialog == EditDialog ? Visibility.Visible : Visibility.Collapsed;
+        IconPickerDialog.Visibility = Visibility.Collapsed;
 
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
@@ -789,7 +1056,13 @@ public partial class ManagerWindow : Window
         DialogLayer.Visibility = Visibility.Collapsed;
         ConfirmDialog.Visibility = Visibility.Collapsed;
         EditDialog.Visibility = Visibility.Collapsed;
+        IconPickerDialog.Visibility = Visibility.Collapsed;
         EditError.Visibility = Visibility.Collapsed;
+
+        _iconPickerFile = null;
+        _iconPickerSelectedIndex = -1;
+        _iconPickerButtons.Clear();
+        IconPickerPanel.Children.Clear();
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -817,6 +1090,21 @@ public partial class ManagerWindow : Window
             {
                 e.Handled = true;
                 OnEditSave(sender, e);
+            }
+            return;
+        }
+
+        if (IconPickerDialog.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                CloseDialog();
+            }
+            else if (e.Key == Key.Enter && Keyboard.FocusedElement is not Button && _iconPickerSelectedIndex >= 0)
+            {
+                e.Handled = true;
+                OnIconPickerUse(sender, e);
             }
         }
     }
