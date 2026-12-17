@@ -23,10 +23,13 @@ each with its own icon, name and accent colour.
 - **Popup launcher.** Clicking a collection's taskbar button toggles a popup above the taskbar,
   horizontally aligned with the button. Click-away or `Esc` dismisses it; clicking an app launches
   it and closes the popup.
-- **App tile grid.** Real Windows shell icons are extracted for executables, shortcuts (`.lnk`
-  resolves to its target icon), scripts, documents and folders. Web links use your default
-  browser's icon. Missing targets are marked with a red `!` badge and show an inline error when
-  clicked instead of closing the popup.
+- **App tile grid with custom display names.** Real Windows shell icons are extracted for
+  executables, shortcuts (`.lnk` resolves to its target icon), scripts, documents and folders. Web
+  links use your default browser's icon. **Each app's label is freely editable** — select it in
+  Manager and type in the inline **Display name** box (or use **Edit…**) — so long default names
+  can be shortened to fit the two-line tile label without dots; the full name is always in the
+  tile's tooltip. A blank name falls back to the derived default. Missing targets are marked with
+  a red `!` badge and show an inline error when clicked instead of closing the popup.
 - **Keyboard friendly.** Arrow keys, `Home`/`End`, `Tab`, `Enter`/`Space` and `Esc` all work in the
   popup; every control has a text label and a 2 px focus ring.
 - **Manager window.** Create, rename, reorder and delete collections; add apps with a file picker
@@ -122,7 +125,7 @@ starting `LaunchR.exe` again while it is already running.
 | --- | --- |
 | **Collections** (left) | **New** adds a collection and selects its name for typing; edit the name in the **Name** box (`Enter` or click away to save); **Delete** asks for confirmation; **Up / Down** reorder the list. |
 | **Collection** (top right) | **Name** renames the collection. **Choose Icon…** picks an image (PNG, ICO, JPG, BMP) or browses any file with icons (DLL, EXE, CPL, OCX, ICL, SCR, …) and opens an icon picker when there are several; **Use Rocket** returns to the default rocket. **Accent colour** recolours the popup's hover/focus highlights (`Default` follows the OS theme). **Icon colour (rocket)** tints the default rocket icon (`Default` is the designed periwinkle `#C7D4EF`); it is disabled while a custom/imported icon is in use. |
-| **Apps** (bottom right) | **Add Apps…** opens a multi-select file picker; you can also drag files, `.lnk` shortcuts, folders or web links onto the Manager window. Select a row to **Edit…** (name, target with **Browse…**, optional arguments), **Remove**, or move it **Up / Down**. Duplicate targets are ignored. |
+| **Apps** (bottom right) | **Add Apps…** opens a multi-select file picker; you can also drag files, `.lnk` shortcuts, folders or web links onto the Manager window. Select an app row to rename it right away in the inline **Display name** box (`Enter` or click away to save; `Esc` reverts; blank restores the derived default). **Edit…** opens a fuller dialog for display name, target with **Browse…**, and optional arguments. **Remove** deletes the app; **Up / Down** reorder it. Duplicate targets are ignored, and newly added apps are selected so you can name them immediately. |
 | **Settings** (left, bottom) | Toggle **Show 'Yeah!' on launch**. |
 | **Header** | **New Collection** shortcut and **Exit LaunchR**. Closing the Manager window (X) only hides it; LaunchR keeps running. |
 
@@ -132,11 +135,12 @@ Windows shell, with the optional arguments appended.
 
 ### Choosing a collection icon
 
-1. Select a collection, then choose **Choose Icon…**. The file dialog opens on *Images, icon
-   libraries and programs* — images and icon-bearing files (`*.dll;*.exe;*.cpl;*.ocx;*.icl;*.scr`)
-   are listed together, and **All files** is available for anything else. Browse anywhere:
-   `C:\Windows\System32\shell32.dll`, `imageres.dll`, `moricons.dll`, a program's `.exe`, a `.cpl`
-   Control Panel applet, third-party DLLs, your own icon library, or an image file.
+1. Select a collection, then choose **Choose Icon…**. The file dialog opens with **All files
+   (*.*)** selected as the file type, so nothing is hidden; its filter list also includes *Images,
+   icon libraries and programs* (`*.png;*.ico;*.jpg;*.jpeg;*.bmp;*.dll;*.exe;*.cpl;*.ocx;*.icl;*.scr`)
+   plus narrower image and library filters. Browse anywhere: `C:\Windows\System32\shell32.dll`,
+   `imageres.dll`, `moricons.dll`, a program's `.exe`, a `.cpl` Control Panel applet, third-party
+   DLLs, your own icon library, or an image file.
 2. **If it is an image** (PNG, ICO, JPG/JPEG or BMP), it is copied in as the collection icon.
 3. **If it contains one icon** (for example a typical application EXE), that icon is extracted and
    used immediately as a 256 px PNG.
@@ -147,6 +151,8 @@ Windows shell, with the optional arguments appended.
 5. **Use Rocket** removes the custom icon (and its copied file) and returns to the tintable vector
    rocket. If a chosen file holds no readable icons, the status line explains that and nothing
    changes.
+6. Choosing another icon later replaces the previous one immediately — Manager previews, the
+   collection list and the taskbar button all refresh in place without restarting LaunchR.
 
 ### Updating, backup and recovery
 
@@ -208,15 +214,18 @@ dotnet publish src/LaunchR.App/LaunchR.csproj -c Release -r win-x64 --self-conta
 - **Unit tests (51):** configuration storage (round-trip, atomic writes, backups, corrupt-file
   recovery, normalisation including `iconColor`), target/URL handling, accents, rocket colour
   resolution, icon import rules (including extracted PNG data) and reorder helpers.
-- **UI tests (23, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
+- **UI tests (26, FlaUI + UI Automation):** launch the real `LaunchR.exe` with an isolated
   `--data-dir` each time. They cover first-run setup, per-collection taskbar buttons, popup
   anchoring and keyboard navigation, tile launch + marker file + "Yeah!" overlay timing (on and
   off), missing-target inline errors, rename/delete flows, add/edit/reorder/remove apps including
-  the real Windows file dialog, image icon import/reset, rocket colour selection and persistence,
-  the colour swatches being disabled with a custom icon, choosing an icon from `shell32.dll`
-  (multi-icon picker with a non-default tile), extracting an icon from a different file
-  (`LaunchR.exe`), cancelling the picker, accent and setting persistence, single-instance
-  hand-off, Manager close-hides behaviour, Exit cleanup, and that no autostart entry is created.
+  the real Windows file dialog, inline app display-name editing (used as the popup tile label,
+  with blank falling back to the default) and renaming via the Edit App dialog, image icon
+  import/reset, rocket colour selection and persistence, the colour swatches being disabled with a
+  custom icon, choosing an icon from `shell32.dll` (multi-icon picker with a non-default tile),
+  choosing a **second** library icon in the same session and verifying the preview actually
+  decodes the new PNG, extracting an icon from a different file (`LaunchR.exe`), cancelling the
+  picker, accent and setting persistence, single-instance hand-off, Manager close-hides
+  behaviour, Exit cleanup, and that no autostart entry is created.
   Because they click real taskbar buttons with the mouse, run them locally on an unlocked,
   interactive desktop where the taskbar is visible; they are intentionally not part of the CI job.
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`) builds the solution in Release, runs the core
@@ -280,9 +289,20 @@ style/                     Original house style CSS, fonts, logo and "Yeah!" art
 - **Icon libraries.** `IconLibrary` counts icons with `ExtractIconEx(path, -1, …)`, then extracts
   individual icons with `PrivateExtractIcons` at the requested pixel size (falling back to
   `ExtractIconEx`'s 32 px icon). Previews are shown at 48 px; the selected icon is extracted at
-  256 px (then 64/32 if unavailable), PNG-encoded by WPF, and written by
-  `IconStore.ImportPng`. Any file is attempted, so unusual icon-bearing formats work too; files
-  with no readable icons are rejected with a status message.
+  256 px (then 64/32 if unavailable), PNG-encoded by WPF, and written by `IconStore.ImportPng`.
+  Any file is attempted, so unusual icon-bearing formats work too; files with no readable icons
+  are rejected with a status message.
+- **Icon refresh.** Custom collection icons are always stored under the same predictable file
+  name, so replacing one writes a new file over the old path. `ImageLoader.LoadFile` reads the
+  bytes and decodes from a `MemoryStream` rather than a URI; a URI-based `BitmapImage` can return
+  WPF's cached previous image for the same path, which previously left the preview/taskbar icon
+  stale until restart. Decoding from memory guarantees every wake, notification and Manager
+  refresh picks up the newly chosen icon.
+- **Display names.** Each `AppEntry.Name` is independent of its target (`TargetInfo.DeriveName`
+  only supplies the initial default). The inline Display name box, the Edit App dialog and newly
+  added rows all write that field; popup tiles use it as both the visible label (two lines, then
+  an ellipsis for unusually long names) and the automation/tooltip name, with the full name in
+  the tooltip.
 
 ### Known limitations
 
@@ -292,6 +312,9 @@ style/                     Original house style CSS, fonts, logo and "Yeah!" art
   offered. Requested 256 px icons are scaled up by Windows when a file only contains smaller sizes.
 - Rocket colour tinting applies to the default rocket icon; custom image/library icons keep their
   own colours (the swatches are disabled until **Use Rocket** is pressed).
+- Popup tile labels are limited to two lines (about 26 characters); if a display name is still
+  too long it ends with an ellipsis, and the full name is available in the tile tooltip. Rename
+  the app to a shorter display name to avoid truncation.
 - A collection rename does not update the Windows taskbar tooltip until LaunchR restarts (the
   popup header and Manager update immediately).
 - Web links share the default browser's icon (no favicon downloading — LaunchR is offline).

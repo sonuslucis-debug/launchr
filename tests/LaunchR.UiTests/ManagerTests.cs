@@ -223,6 +223,7 @@ public class ManagerTests
         using var app = StartManager(TestData.ConfigWithCollections("Internet"));
         var manager = app.Manager();
 
+        Assert.Equal("Rocket icon", app.IconPreviewStatus(manager));
         Assert.True(app.FindChild(manager, "IconColor_Coral").IsEnabled);
         app.FindChild(manager, "IconColor_Coral").AsButton().Invoke();
         app.WaitForConfig(c => c.Collections[0].IconColor == "#E0685A", what: "rocket colour saved");
@@ -249,6 +250,7 @@ public class ManagerTests
         app.FindChild(manager, "BtnChooseIcon").AsButton().Invoke();
         app.ChooseFile("Choose a collection icon", source);
         app.WaitForConfig(c => !string.IsNullOrWhiteSpace(c.Collections[0].IconFile), what: "icon imported");
+        app.WaitForIconPreviewStatus(manager, "Custom icon", "Manager preview to switch to the custom icon");
 
         var iconFile = app.ReadConfig().Collections[0].IconFile!;
         Assert.Equal("collection-" + app.ReadConfig().Collections[0].Id + ".png", iconFile);
@@ -263,6 +265,7 @@ public class ManagerTests
         app.WaitForConfig(c => c.Collections[0].IconFile is null, what: "icon reset");
         TestApp.WaitUntil(() => !File.Exists(storedPath), 4000, "custom icon file removed");
         Assert.False(app.FindChild(manager, "BtnResetIcon").IsEnabled);
+        app.WaitForIconPreviewStatus(manager, "Rocket icon", "Manager preview to return to the rocket");
         Assert.Equal("#4CAF6D", app.ReadConfig().Collections[0].IconColor);
         TestApp.WaitUntil(() => app.FindChild(manager, "IconColor_Teal").IsEnabled, 4000, "rocket colours re-enabled after reset");
     }
@@ -296,6 +299,7 @@ public class ManagerTests
         app.FindChild(manager, "LibraryIcon_17").AsButton().Invoke();
         app.FindChild(manager, "BtnIconPickerUse").AsButton().Invoke();
         app.WaitForConfig(c => !string.IsNullOrWhiteSpace(c.Collections[0].IconFile), what: "library icon imported");
+        app.WaitForIconPreviewStatus(manager, "Custom icon", "Manager preview to show the library icon");
 
         var collection = app.ReadConfig().Collections[0];
         Assert.Equal("collection-" + collection.Id + ".png", collection.IconFile);
@@ -314,6 +318,7 @@ public class ManagerTests
 
         app.FindChild(manager, "BtnResetIcon").AsButton().Invoke();
         app.WaitForConfig(c => c.Collections[0].IconFile is null, what: "library icon reset");
+        app.WaitForIconPreviewStatus(manager, "Rocket icon", "Manager preview to return to the rocket");
         TestApp.WaitUntil(() => app.FindChild(manager, "IconColor_Teal").IsEnabled, 4000, "rocket colours re-enabled");
         Assert.False(File.Exists(storedPath));
     }
@@ -344,10 +349,119 @@ public class ManagerTests
         }
 
         app.WaitForConfig(c => !string.IsNullOrWhiteSpace(c.Collections[0].IconFile), what: "EXE icon saved");
+        app.WaitForIconPreviewStatus(manager, "Custom icon", "Manager preview to show the EXE icon");
         var stored = Path.Combine(app.DataDir, "icons", app.ReadConfig().Collections[0].IconFile!);
         Assert.True(File.Exists(stored));
         var png = File.ReadAllBytes(stored);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, png[..8]);
+    }
+
+    [Fact]
+    public void ChoosingASecondLibraryIcon_ReplacesTheFirstWithoutRestart()
+    {
+        using var app = StartManager(TestData.ConfigWithCollections("Art"));
+        var manager = app.Manager();
+        var library = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "shell32.dll");
+
+        // First choice: icon 17.
+        app.FindChild(manager, "BtnChooseIcon").AsButton().Invoke();
+        app.ChooseFile("Choose a collection icon", library);
+        TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnIconPickerUse") is { IsEnabled: true }, 20000, "first picker");
+        app.FindChild(manager, "LibraryIcon_17").AsButton().Invoke();
+        app.FindChild(manager, "BtnIconPickerUse").AsButton().Invoke();
+        app.WaitForConfig(c => !string.IsNullOrWhiteSpace(c.Collections[0].IconFile), what: "first library icon saved");
+        app.WaitForIconPreviewStatus(manager, "Custom icon", "first library icon to be decoded for the preview");
+        var storedPath = Path.Combine(app.DataDir, "icons", app.ReadConfig().Collections[0].IconFile!);
+        TestApp.WaitUntil(() => File.Exists(storedPath), 4000, "first icon PNG written");
+        var firstBytes = File.ReadAllBytes(storedPath);
+
+        // Second choice in the same session: a different icon. Preview/taskbar must follow
+        // immediately (no restart); the stored file must be replaced too.
+        app.FindChild(manager, "BtnChooseIcon").AsButton().Invoke();
+        app.ChooseFile("Choose a collection icon", library);
+        TestApp.WaitUntil(() => app.TryFindChild(manager, "BtnIconPickerUse") is { IsEnabled: true }, 20000, "second picker");
+        app.FindChild(manager, "LibraryIcon_4").AsButton().Invoke();
+        app.FindChild(manager, "BtnIconPickerUse").AsButton().Invoke();
+
+        TestApp.WaitUntil(
+            () => File.Exists(storedPath) && !File.ReadAllBytes(storedPath).SequenceEqual(firstBytes),
+            8000,
+            "second icon to replace the first PNG");
+        app.WaitForIconPreviewStatus(manager, "Custom icon", "second library icon to be decoded for the preview");
+        Assert.Equal("collection-" + app.ReadConfig().Collections[0].Id + ".png", app.ReadConfig().Collections[0].IconFile);
+        Assert.Contains("icon 4", app.FindChild(manager, "StatusText").Name);
+
+        // The collection list/taskbar still use the same window, so no restart was needed.
+        var button = app.TaskbarButton("SonusLucis.LaunchR.Collection." + app.ReadConfig().Collections[0].Id);
+        Assert.StartsWith("Art", button.Name);
+    }
+
+    [Fact]
+    public void AppDisplayName_IsEditableInline_AndControlsThePopupTileLabel()
+    {
+        var seed = TestData.ConfigWithCollections("Tools");
+        const string longDefault = "A Very Long Default Application Name That Would Clip";
+        seed.Collections[0].AddApp(longDefault, "https://example.com/very/long/path", id: "long-app");
+
+        using var app = new TestApp(seed, new[] { "--manager" });
+        var manager = app.Manager();
+
+        // The inline box is disabled until an app is selected.
+        Assert.False(app.FindChild(manager, "TxtAppDisplayName").IsEnabled);
+        app.FindChild(manager, "AppsList").AsListBox().Items[0].Patterns.SelectionItem.Pattern.Select();
+        TestApp.WaitUntil(() => app.FindChild(manager, "TxtAppDisplayName").IsEnabled, 3000, "display-name box enabled");
+
+        var nameBox = app.FindChild(manager, "TxtAppDisplayName");
+        Assert.Equal(longDefault, nameBox.AsTextBox().Text);
+
+        nameBox.Patterns.Value.Pattern.SetValue("Long Docs");
+        nameBox.Focus();
+        Thread.Sleep(120);
+        Keyboard.Press(VirtualKeyShort.ENTER);
+        app.WaitForConfig(c => c.Collections[0].Apps[0].Name == "Long Docs", what: "inline rename saved");
+        TestApp.WaitUntil(
+            () => app.FindChild(manager, "AppsList").AsListBox().Items[0].Name == "Long Docs",
+            3000,
+            "list row to show the custom name");
+
+        // The popup tile label is the custom name, not the truncated default.
+        var id = app.ReadConfig().Collections[0].Id;
+        var aumid = "SonusLucis.LaunchR.Collection." + id;
+        app.ClickTaskbarButton(aumid);
+        var popup = app.WaitForPopupOpen("Tools");
+        Assert.Equal("Long Docs", app.FindChild(popup, "AppTile_long-app").Name);
+        Keyboard.Press(VirtualKeyShort.ESCAPE);
+        app.WaitForPopupClosed("Tools");
+        manager.SetForeground();
+
+        // Clearing the inline name falls back to the default derived from the target.
+        app.FindChild(manager, "AppsList").AsListBox().Items[0].Patterns.SelectionItem.Pattern.Select();
+        TestApp.WaitUntil(() => app.FindChild(manager, "TxtAppDisplayName").IsEnabled, 3000, "display-name box re-enabled");
+        nameBox = app.FindChild(manager, "TxtAppDisplayName");
+        nameBox.Patterns.Value.Pattern.SetValue("   ");
+        nameBox.Focus();
+        Thread.Sleep(120);
+        Keyboard.Press(VirtualKeyShort.ENTER);
+        app.WaitForConfig(c => c.Collections[0].Apps[0].Name == "example.com", what: "blank name falls back to the default");
+    }
+
+    [Fact]
+    public void AppDisplayName_CanBeEditedInTheEditAppDialog()
+    {
+        var seed = TestData.ConfigWithCollections("Tools");
+        seed.Collections[0].AddApp("Old Label", "https://example.com/", id: "app-1");
+
+        using var app = new TestApp(seed, new[] { "--manager" });
+        var manager = app.Manager();
+        app.FindChild(manager, "AppsList").AsListBox().Items[0].Patterns.SelectionItem.Pattern.Select();
+        TestApp.WaitUntil(() => app.FindChild(manager, "BtnEditApp").IsEnabled, 3000, "Edit enabled");
+        app.FindChild(manager, "BtnEditApp").AsButton().Invoke();
+        app.FindChild(manager, "TxtEditName").Patterns.Value.Pattern.SetValue("New Label");
+        app.FindChild(manager, "BtnEditSave").AsButton().Invoke();
+
+        app.WaitForConfig(c => c.Collections[0].Apps[0].Name == "New Label", what: "dialog rename saved");
+        TestApp.WaitUntil(() => app.FindChild(manager, "AppsList").AsListBox().Items[0].Name == "New Label", 3000, "row updated");
+        Assert.Equal("New Label", app.FindChild(manager, "TxtAppDisplayName").AsTextBox().Text);
     }
 
     [Fact]

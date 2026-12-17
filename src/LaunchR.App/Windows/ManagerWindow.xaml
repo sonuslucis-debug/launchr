@@ -239,6 +239,7 @@
                             <RowDefinition Height="22" />
                             <RowDefinition Height="22" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
@@ -284,8 +285,29 @@
                             </Grid>
                         </Border>
 
+                        <!-- Inline display name for the selected app icon -->
+                        <Grid Grid.Row="3" Margin="10,3,10,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="DISPLAY NAME" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                                       ToolTip="The label shown beneath this app's icon in the popup." />
+                            <Grid Grid.Column="1" Margin="10,0,0,0">
+                                <TextBox x:Name="TxtAppDisplayName" Style="{StaticResource HouseTextBox}"
+                                         Height="24" FontSize="11.5" MaxLength="60"
+                                         LostFocus="OnAppDisplayNameLostFocus" KeyDown="OnAppDisplayNameKeyDown"
+                                         AutomationProperties.AutomationId="TxtAppDisplayName"
+                                         ToolTipService.ShowOnDisabled="True"
+                                         ToolTip="Label shown beneath this app's icon in the popup. Select an app in the list to rename it; leave blank to use the default name." />
+                                <TextBlock x:Name="AppDisplayNameHint" Text="Select an app in the list to customise its popup label"
+                                           Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                           IsHitTestVisible="False" AutomationProperties.AutomationId="AppDisplayNameHint" />
+                            </Grid>
+                        </Grid>
+
                         <!-- Apps list + empty state -->
-                        <Grid Grid.Row="3">
+                        <Grid Grid.Row="4">
                             <ListBox x:Name="AppsList" Style="{StaticResource HouseListBox}"
                                      ItemContainerStyle="{StaticResource HouseListItem}"
                                      SelectionChanged="OnAppSelectionChanged"
@@ -336,7 +358,7 @@
                         </Grid>
 
                         <!-- Apps panel footer -->
-                        <Border Grid.Row="4" Background="{DynamicResource SurfaceAltBrush}"
+                        <Border Grid.Row="5" Background="{DynamicResource SurfaceAltBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="7,5">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
@@ -463,9 +485,10 @@
                         <TextBlock Text="Edit app" FontSize="14.5" FontWeight="Bold" />
                     </Border>
                     <StackPanel Margin="14">
-                        <TextBlock Text="NAME" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="DISPLAY NAME (SHOWN IN THE POPUP)" Style="{StaticResource FieldLabel}" />
                         <TextBox x:Name="TxtEditName" Style="{StaticResource HouseTextBox}" Margin="0,4,0,0"
-                                 MaxLength="60" AutomationProperties.AutomationId="TxtEditName" />
+                                 MaxLength="60" AutomationProperties.AutomationId="TxtEditName"
+                                 ToolTip="Leave blank to use the default name derived from the target." />
 
                         <TextBlock Text="TARGET (PROGRAM, SHORTCUT, DOCUMENT OR URL)" Style="{StaticResource FieldLabel}"
                                    Margin="0,11,0,0" />

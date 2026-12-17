@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows.Media;
 using LaunchR.Core;
 
@@ -28,7 +29,7 @@ public sealed class CollectionRowVm
     public override string ToString() => Name;
 }
 
-public sealed class AppRowVm
+public sealed class AppRowVm : INotifyPropertyChanged
 {
     public AppRowVm(AppEntry entry, ImageSource icon, bool isMissing)
     {
@@ -36,6 +37,8 @@ public sealed class AppRowVm
         Icon = icon;
         IsMissing = isMissing;
     }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public AppEntry Entry { get; }
 
@@ -47,6 +50,13 @@ public sealed class AppRowVm
     public ImageSource Icon { get; }
 
     public bool IsMissing { get; }
+
+    /// <summary>Call after editing the entry's name/arguments in place so the row text updates.</summary>
+    public void NotifyDisplayChanged()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TargetDisplay)));
+    }
 
     public override string ToString() => Name;
 }

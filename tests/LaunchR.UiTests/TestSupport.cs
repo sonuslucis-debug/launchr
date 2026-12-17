@@ -196,6 +196,24 @@ public sealed class TestApp : IDisposable
         }
     }
 
+    /// <summary>The Manager preview's ItemStatus: "Custom icon" when a custom icon decoded, otherwise "Rocket icon".</summary>
+    public string IconPreviewStatus(AutomationElement manager)
+    {
+        try
+        {
+            return TryFindChild(manager, "IconPreview")?.Properties.ItemStatus.ValueOrDefault ?? "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    public void WaitForIconPreviewStatus(AutomationElement manager, string expected, string what)
+    {
+        WaitUntil(() => IconPreviewStatus(manager) == expected, 5000, what);
+    }
+
     public AutomationElement? TryFindCollectionWindow(string collectionName)
     {
         try

@@ -27,11 +27,18 @@ public static class ImageLoader
             return null;
         try
         {
+            // Read the bytes and decode from a stream. Loading via UriSource would let WPF's
+            // image cache return the previous image when a collection's icon file is replaced
+            // (same file name) after choosing another icon, leaving the preview/taskbar stale.
+            var bytes = File.ReadAllBytes(path);
+            using var stream = new MemoryStream(bytes);
+            // StreamSource has no URI, so WPF's URI-keyed image cache is not involved at all.
+            // (Do not set BitmapCreateOptions.IgnoreImageCache here: without a Uri that throws.)
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
-            bitmap.UriSource = new Uri(Path.GetFullPath(path), UriKind.Absolute);
-            bitmap.DecodePixelWidth = Math.Max(8, decodeWidth);
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = stream;
+            bitmap.DecodePixelWidth = Math.Max(8, decodeWidth);
             bitmap.EndInit();
             bitmap.Freeze();
             return bitmap;

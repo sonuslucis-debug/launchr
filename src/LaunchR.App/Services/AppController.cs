@@ -121,14 +121,25 @@ public sealed class AppController
 
     public LaunchOutcome LaunchApp(AppEntry entry) => _launcher.Launch(entry);
 
-    public ImageSource GetCollectionIcon(CollectionConfig collection, int decodeWidth = 64)
+    public ImageSource GetCollectionIcon(CollectionConfig collection, int decodeWidth = 64) =>
+        GetCollectionIcon(collection, decodeWidth, out _);
+
+    /// <summary>
+    /// Returns the collection's icon. <paramref name="isCustom"/> is true only when a custom icon
+    /// file was found and decoded; otherwise the tinted default rocket is returned.
+    /// </summary>
+    public ImageSource GetCollectionIcon(CollectionConfig collection, int decodeWidth, out bool isCustom)
     {
+        isCustom = false;
         var path = _icons.ResolveIconPath(collection);
         if (path is not null)
         {
             var loaded = ImageLoader.LoadFile(path, decodeWidth);
             if (loaded is not null)
+            {
+                isCustom = true;
                 return loaded;
+            }
         }
 
         try

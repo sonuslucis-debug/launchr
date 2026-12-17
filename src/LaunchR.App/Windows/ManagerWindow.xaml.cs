@@ -212,6 +212,7 @@ public partial class ManagerWindow : Window
                 TxtCollectionName.Text = "";
                 TxtCollectionName.IsEnabled = false;
                 IconPreview.Source = null;
+                AutomationProperties.SetItemStatus(IconPreview, "");
                 AccentPanel.Children.Clear();
                 AccentNameText.Text = "";
                 IconColorPanel.Children.Clear();
@@ -220,12 +221,15 @@ public partial class ManagerWindow : Window
                 AppsEmptyText.Visibility = Visibility.Collapsed;
                 AppsMeta.Text = "0 APPS";
                 _selectedApp = null;
+                TxtAppDisplayName.Text = "";
                 return;
             }
 
             TxtCollectionName.IsEnabled = true;
             TxtCollectionName.Text = collection.Name;
-            IconPreview.Source = _controller.GetCollectionIcon(collection, 128);
+            IconPreview.Source = _controller.GetCollectionIcon(collection, 128, out var customIconLoaded);
+            // Exposed for accessibility (and UI tests): says which kind of icon is actually displayed.
+            AutomationProperties.SetItemStatus(IconPreview, customIconLoaded ? "Custom icon" : "Rocket icon");
             BuildAccentSwatches(collection);
             BuildIconSwatches(collection);
 
@@ -255,6 +259,8 @@ public partial class ManagerWindow : Window
                 AppsList.SelectedItem = row;
                 AppsList.ScrollIntoView(row);
             }
+
+            TxtAppDisplayName.Text = appToSelect?.Name ?? "";
         }
         finally
         {
@@ -384,6 +390,8 @@ public partial class ManagerWindow : Window
         BtnRemoveApp.IsEnabled = hasCollection && app is not null;
         BtnMoveAppUp.IsEnabled = hasCollection && app is not null && appIndex > 0;
         BtnMoveAppDown.IsEnabled = hasCollection && app is not null && appIndex >= 0 && appIndex < collection!.Apps.Count - 1;
+        TxtAppDisplayName.IsEnabled = hasCollection && app is not null;
+        AppDisplayNameHint.Visibility = hasCollection && app is not null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void UpdateFooter()
@@ -600,6 +608,8 @@ public partial class ManagerWindow : Window
                 "All files (*.*)|*.*",
             CheckFileExists = true,
             Multiselect = false,
+            // 1 = combined images/libraries, 2 = images, 3 = libraries, 4 = All files (*.*)
+            FilterIndex = 4,
         };
         if (dialog.ShowDialog(this) != true)
             return;
@@ -849,16 +859,22 @@ public partial class ManagerWindow : Window
         var collection = _selectedCollection;
         var added = 0;
         var duplicates = 0;
+        string? lastAddedId = null;
 
         foreach (var target in targets)
         {
             var trimmed = (target ?? "").Trim();
             if (trimmed.Length == 0)
                 continue;
-            if (ConfigHelpers.AddFromTarget(collection, trimmed, out _))
+            if (ConfigHelpers.AddFromTarget(collection, trimmed, out var addedEntry))
+            {
                 added++;
+                lastAddedId = addedEntry?.Id;
+            }
             else
+            {
                 duplicates++;
+            }
         }
 
         if (added == 0 && duplicates == 0)
@@ -881,7 +897,8 @@ public partial class ManagerWindow : Window
                 ShowStatus($"{added} added. {duplicateMessage}", StatusKind.Success);
         }
 
-        RefreshAll(collection.Id, _selectedApp?.Id);
+        // Select the last newly added app so its display name can be customised straight away.
+        RefreshAll(collection.Id, lastAddedId ?? _selectedApp?.Id);
     }
 
     private void OnAppSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -889,7 +906,59 @@ public partial class ManagerWindow : Window
         if (_suppress)
             return;
         _selectedApp = (AppsList.SelectedItem as AppRowVm)?.Entry;
+        TxtAppDisplayName.Text = _selectedApp?.Name ?? "";
         UpdateCommandStates();
+    }
+
+    private void OnAppDisplayNameLostFocus(object sender, RoutedEventArgs e)
+    {
+        CommitAppDisplayName();
+    }
+
+    private void OnAppDisplayNameKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            CommitAppDisplayName();
+            AppsList.Focus();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            TxtAppDisplayName.Text = _selectedApp?.Name ?? "";
+            AppsList.Focus();
+        }
+    }
+
+    /// <summary>Commits the inline display name for the selected app; a blank name reverts to the derived default.</summary>
+    private void CommitAppDisplayName()
+    {
+        if (_suppress || _selectedCollection is null || _selectedApp is null)
+            return;
+
+        var collection = _selectedCollection;
+        var app = _selectedApp;
+        var raw = TxtAppDisplayName.Text.Trim();
+        var newName = raw.Length == 0 ? TargetInfo.DeriveName(app.Target) : raw;
+        if (string.Equals(newName, app.Name, StringComparison.Ordinal))
+        {
+            TxtAppDisplayName.Text = app.Name;
+            return;
+        }
+
+        var oldName = app.Name;
+        app.Name = newName;
+        TxtAppDisplayName.Text = newName;
+
+        foreach (var item in AppsList.Items)
+        {
+            if (item is AppRowVm { Entry: var entry } row && ReferenceEquals(entry, app))
+                row.NotifyDisplayChanged();
+        }
+
+        if (SaveChanges($"Renamed app '{oldName}' to '{newName}'."))
+            _controller.NotifyCollectionUpdated(collection);
     }
 
     private void OnRemoveApp(object sender, RoutedEventArgs e)

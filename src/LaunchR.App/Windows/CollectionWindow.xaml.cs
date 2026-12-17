@@ -106,7 +106,7 @@ public partial class CollectionWindow : Window
         }
         try
         {
-            Icon = _controller.GetCollectionIcon(_config, 64);
+            Icon = _controller.GetCollectionIcon(_config, 64, out _);
         }
         catch
         {
