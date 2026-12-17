@@ -40,7 +40,7 @@ each with its own icon, name and accent colour.
 - **Rocket colour and accent colour.** Tint the default rocket icon (drawn from the supplied
   `style/Launchr_icon.svg` vector) using the same swatches as the accent colour: `Default` keeps
   the designed `#C7D4EF` periwinkle, while Sky, Teal, Green, Amber, Coral, Magenta or Violet
-  recolour the taskbar button, popup and Manager previews. Accent colours control the popup's
+  recolour the taskbar button and Manager previews. Accent colours control the popup's
   hover/focus highlights (or `Default` follows the OS theme). Custom/imported icons keep their own
   colours, so the rocket colour swatches are disabled until you return to the rocket.
 - **Follows the OS theme.** Light and dark palettes are taken from the Sonus Lucis house style
