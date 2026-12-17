@@ -1,0 +1,73 @@
+/* ==========================================================================
+   SONUS LUCIS — SELF-HOSTED FONTS
+   --------------------------------------------------------------------------
+   Montserrat for house-style-dark.css and house-style-light.css.
+
+   Link this file BEFORE the theme file:
+       <link rel="stylesheet" href="style/fonts.css">
+       <link rel="stylesheet" href="style/house-style-dark.css">
+
+   Both themes set:
+       --font: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+
+   The files below are mapped to the family name 'Montserrat' with the
+   weights the themes use, so that stack resolves to the local fonts.
+
+   Paths are relative to this file (style/fonts.css). Keep the
+   "Font Montserrat" folder alongside it when copying a project.
+   ========================================================================== */
+
+
+/* 400 — --weight-regular: body text, controls */
+@font-face {
+  font-family: 'Montserrat';
+  src: url("Font Montserrat/Montserrat-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 500 — --weight-medium: declared for future emphasis */
+@font-face {
+  font-family: 'Montserrat';
+  src: url("Font Montserrat/Montserrat-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 600 — --weight-semibold: row text, selected states */
+@font-face {
+  font-family: 'Montserrat';
+  src: url("Font Montserrat/Montserrat-SemiBold.otf") format("opentype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 700 — --weight-bold: labels, headings, wordmark */
+@font-face {
+  font-family: 'Montserrat';
+  src: url("Font Montserrat/Montserrat-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 800 — ExtraBold: per the house-style header (400/600/700/800) */
+@font-face {
+  font-family: 'Montserrat';
+  src: url("Font Montserrat/Montserrat-ExtraBold.otf") format("opentype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* Available in the folder but not used by the current themes:
+     Montserrat-Thin.otf ............ 100
+     Montserrat-UltraLight.otf ...... 200
+     Montserrat-Light.otf ........... 300
+     Montserrat-Black.otf ........... 900
+     MontserratAlternates-*.otf ..... separate 'Montserrat Alternates'
+   Add matching @font-face blocks if a screen needs them. */

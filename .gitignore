@@ -1,0 +1,31 @@
+# Build outputs
+bin/
+obj/
+dist/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Test outputs
+TestResults/
+*.trx
+*.coverage
+coverage*.xml
+
+# IDE / user settings
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local app data (never commit real user collections)
+collections.json
+collections.bak.json
+collections.corrupt-*.json
